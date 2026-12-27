@@ -1,0 +1,17 @@
+{
+  "name": "思維冒險島",
+  "short_name": "冒險島",
+  "lang": "zh-Hant",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#097ab3",
+  "theme_color": "#057aba",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
