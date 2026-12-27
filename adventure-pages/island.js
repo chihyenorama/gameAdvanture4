@@ -65,38 +65,184 @@ function lifeTick(r,delta){
  const now=p.day
  if(now<careLock)return
  careLock=now+800
- const todo=['me',pet].filter(Boolean).flatMap(id=>wanting(id).map(k=>[id,k]))
- const bell=$('marketBtn');if(bell)bell.classList.toggle('hungry',!!todo.length)
+ const todo=updateNeeds()
  if(!todo.length||now<(p.remind||0))return
- const [id,k]=todo[(p.turn||0)%todo.length],me=id==='me',water=k==='water'
- p.turn=(p.turn||0)+1;p.remind=now+105000
- const animal=companions[player.pet],zh=me?(water?'口渴了，喝點水吧！':'肚子餓了，去吃點東西吧！'):animal[0]+(water?'想喝水了！':'想吃飯了！')
- const en=me?(water?'Time for water!':'Time to eat!'):'Your '+animal[1].toLowerCase()+(water?' is thirsty!':' is hungry!')
- const el=document.createElement('button')
- el.id='careNote';el.className='pill';el.innerHTML=(me?expressionPic(3):friend('callPet'))+pair(nick()+'，'+zh,englishName()+', '+en)+goodsArt(water?2:me?0:5)
- el.onclick=()=>{el.remove();if(!modal.firstChild&&!moving&&screen==='land')shop()}
- ui.append(el);greet(zh,en);setTimeout(()=>el.remove(),7300)
+ showNeed(todo,false)
 }
-function stepArt(el,angle,beat,left,finished){
- if(finished&&angle==='front'){el.classList.remove('onFoot');return}
- const side=angle==='side'||angle==='away'
- const phase=finished?1:beat
+function updateNeeds(){
+ const todo=['me',livePet()].filter(Boolean).flatMap(id=>wanting(id).map(k=>[id,k]))
+ const bell=$('marketBtn')
+ if(bell){
+  bell.classList.toggle('hungry',!!todo.length)
+  const food=todo.some(([,k])=>k==='meal'),drink=todo.some(([,k])=>k==='water')
+  bell.querySelector('.needFlag').innerHTML=(drink?goodsArt(2):'')+(food?goodsArt(0):'')
+ }
+ return todo
+}
+function showNeed(todo,preview){
+ const p=pack(),[id,k]=todo[(p.turn||0)%todo.length],me=id==='me',water=k==='water'
+ p.turn=(p.turn||0)+1;p.remind=p.day+105000
+ const animal=companions[player.pet]
+ let zh=me?(water?'口渴了，喝點水吧！':'肚子餓了，去吃點東西吧！'):animal[0]+(water?'想喝水了！':'想吃飯了！')
+ let en=me?(water?'Time for water!':'Time to eat!'):'Your '+animal[1].toLowerCase()+(water?' is thirsty!':' is hungry!')
+ if(preview){
+  zh=(animal?'你和'+animal[0]+'都':'你')+'又餓又渴了！'
+  en=(animal?'you and your '+animal[1].toLowerCase()+' are':'you’re')+' hungry and thirsty!'
+ }
+ const el=document.createElement('button')
+ el.id='careNote';el.className='pill'
+ el.innerHTML=(me?expressionPic(3):'')+(!me||preview&&animal?friend('callPet'):'')+pair(nick()+'，'+zh,englishName()+', '+en)+'<b>'+pair('去補給商店 ›','Visit shop ›')+'</b>'
+ el.onclick=()=>{if(!modal.firstChild&&!moving&&screen==='land')shop(water?2:me?0:5)}
+ ui.append(el);greet(zh+'去補給商店吧！',en+' Let’s visit the shop!')
+ if(!preview)setTimeout(()=>el.remove(),10500)
+}
+function lifeTests(){
+ return testMode?`<div class="lifeTests">${btn('life-needs',pair('飢渴測試','Hunger & thirst'),'pill') }${btn('life-stroll',pair('試走','Walk'),'pill')}</div>`:''
+}
+function previewLife(mode){
+ if(!testMode||!start())return
+ if(screen!=='land')enterLand(0)
+ else {close();resetView()}
+ stopVoice()
+ $('petGuide')?.remove()
+ resetReminder()
+ if(mode==='stroll'){
+  walkTo([feet[0]<=50?76:24,50],null,true)
+  return
+ }
+ const p=pack()
+ for(const id of ['me',livePet()].filter(Boolean))Object.assign(needs(id),{meal:p.day,water:p.day})
+ p.turn=0;careLock=0
+ showNeed(updateNeeds(),true)
+}
+// The upper sprite supplies the child's face, shirt, arms and backpack.
+// Draw two jointed legs underneath it, in units of 1/100 of the figure.
+const hems=[
+ '100% 61%,68% 61%,44% 59%,39% 63%,0 63%',
+ '100% 63%,58% 62%,54% 62%,54% 65%,50% 68%,44% 67%,43% 64%,0 64%',
+ '100% 61%,58% 61%,57% 65%,53% 68%,47% 67%,46% 64%,0 64%',
+ '100% 63%,58% 62%,43% 61%,0 64%',
+ '100% 63%,63% 62%,59% 65%,35% 64%,32% 62%,26% 67%,0 67%'
+]
+function stepArt(el,s,i,t,u,finished){
+ const side=s.angle==='side'||s.angle==='away',back=s.angle==='back',sign=side&&s.dx<0?-1:1
+ const swing=i%2,arc=Math.sin(t*Math.PI),rise=arc*arc
+ const load=finished?0:(swing?1:-1)*arc
+ const stride=t*t*(3-2*t)
+ const start=Math.max(0,i-1),end=Math.min(s.count,i+1)
+ // The support shoe stays at one island coordinate until the other lands.
+ const feetAt=[0,1].map(j=>{
+  const air=j===swing,at=air?start+(end-start)*stride:i
+  const lane=j?1:-1,lift=air?arc*(side?10.8:8.4):0
+  const x=50+lane*(side?1.4:6.8)+(at-u)*s.dx*sign
+  const floor=94+(side?lane*1.15:0)+(at-u)*s.dy
+  return {x,floor,lift,y:floor-lift-9,tilt:air?arc*(side?41-64*t:lane*7):0,lane,air}
+ })
+ const reach=feetAt[1].x-50
+ const pose=side?(reach>7?1:reach< -5?3:2):back?4:0
+ const key='walk'+pose+'/'+sign
+ if(el.dataset.pose!==key){
+  el.dataset.pose=key
+  el.style.setProperty('--frame',pose*25+'%')
+  el.style.setProperty('--facing',sign)
+  el.style.setProperty('--offset',[-8.6,-11,-4.6,-2.2,4.2][pose]+'%')
+  el.style.setProperty('--hem','polygon(0 0,100% 0,'+hems[pose]+')')
+ }
+ let canvas=el.querySelector('.legs')
+ if(!canvas){
+  canvas=document.createElement('canvas')
+  canvas.width=400;canvas.height=448;canvas.className='legs';canvas.setAttribute('aria-hidden','true')
+  el.prepend(canvas)
+ }
  el.classList.add('onFoot')
- el.style.setProperty('--frame',(side?[1,2,3,2][phase]:angle==='back'?4:0)*25+'%')
- el.style.setProperty('--facing',(side?left:!finished&&phase>=2)?-1:1)
- el.style.setProperty('--offset',(side?[-8,-4,-4,-2][phase]:angle==='back'?0:-7)+'%')
+ const bounce=finished?0:1.15-3.1*rise,shift=side?0:-1.5*load
+ el.style.setProperty('--lift',bounce+'%');el.style.setProperty('--lean',shift+'%')
+ const c=canvas.getContext('2d')
+ c.setTransform(4*sign,0,0,4,sign===1?0:400,0);c.clearRect(0,0,100,112)
+ const cloth=who?['#824d7c','#b174a7','#e9b7df','#ca8fc7','#9e6196']:['#213268','#354987','#6f88c8','#4d68ae','#314681']
+ const shoe=who?['#a76557','#ec9f97','#ffdbd0','#ffeae2']:['#936a51','#d9ad89','#ffe1c3','#fff3dd']
+ const shade=(x,y,X,Y,colors)=>{
+  const grad=c.createLinearGradient(x,y,X,Y)
+  colors.forEach((v,n)=>grad.addColorStop(n/(colors.length-1),v))
+  return grad
+ }
+ const oval=(x,y,w,h,color)=>{
+  c.fillStyle=color;c.beginPath();c.ellipse(x,y,w,h,0,0,Math.PI*2);c.fill()
+ }
+ function paint(d,fill,edge,width=.45){
+  const path=new Path2D(d)
+  if(fill){c.fillStyle=fill;c.fill(path)}
+  if(edge){c.lineWidth=width;c.strokeStyle=edge;c.stroke(path)}
+ }
+ // The far leg is partially in shade. The rounded taper and cuff turn
+ // with each joint rather than stretching a single image of a straight leg.
+ function segment(x,y,X,Y,a,b,shin){
+  const l=Math.hypot(X-x,Y-y)
+  c.save();c.translate(x,y);c.rotate(Math.atan2(y-Y,x-X)+Math.PI/2)
+  const material=shade(-a,0,a,0,cloth)
+  c.beginPath();c.moveTo(-a,0)
+  c.quadraticCurveTo(-a-1,l*.48,-b,l)
+  c.bezierCurveTo(-b,l+b*.97,b,l+b*.97,b,l)
+  c.quadraticCurveTo(a+1,l*.56,a,0)
+  c.bezierCurveTo(a,-a, -a,-a,-a,0)
+  c.fillStyle=material;c.fill()
+  if(shin){
+   c.translate(0,l)
+   paint('M-6 -6 Q-3 -4 2 -6 M-4 -9 Q0 -10 5 -8',null,'#ffffff38',.75)
+   paint('M-4 -4 Q0 -6 6 -4 M-6 -2 L-3 -3',null,'#2b113338',.7)
+   paint('M-6 -2 Q0 -3 6 -2 L5 1 Q0 2 -5 1 Z',material,cloth[0],.42)
+   paint('M-4 -1.8 l.3 3 M-2 -2 l.2 3 M0 -2 v3 M2 -2 v3 M4 -2 l-.3 3',null,'#2117384a',.55)
+  }
+  c.restore()
+ }
+ function sneaker(f){
+  c.save();c.translate(f.x,f.y);c.rotate(f.tilt*Math.PI/180)
+  const leather=shade(0,-2,0,8,[shoe[0],shoe[3],shoe[2],shoe[1]])
+  if(side){
+   paint('M-6 6 Q-6 -1 -4 -1 L4 -1 Q6 2 10 2 Q14 2 14 6 L13 8 Q10 9 -5 8 Z',leather,shoe[0])
+   paint('M-6 5 Q7 7 14 5 L14 7 Q13 9 7 9 L-5 9 Q-7 8 -6 5Z',shoe[3],shoe[0],.62)
+   paint('M-4 0 L-3 4 L1 5 M3 0 L2 3 M6 1 L5 4',null,shoe[1],1.6)
+   paint('M3 0 L2 3 M6 1 L5 4 M9 3 h2',null,'#fffcf1',.92)
+  }else{
+   paint('M-6 6 L-5 0 Q-1 -3 5 0 L6 6 Q6 9 0 9 Q-6 9 -6 6Z',leather,shoe[0])
+   paint('M-6 5 Q0 7 6 5 L6 7 Q0 11 -6 7Z',shoe[3],shoe[0])
+   if(back&&f.lift>1){
+    c.save();c.translate(0,6);c.scale(1,f.lift/9)
+    oval(0,0,5.4,6,shoe[0]);oval(0,0,4.7,5.4,'#c69978')
+    paint('M-3 -2 l3 -1 3 1 M-4 1 l4 -1 4 1 M-3 3 h6',null,'#86593e',.75)
+    c.restore()
+   }else paint(back?'M0 0 v5':'M-4 1 H4 M-4 3 H4',null,'#fff9ee',1.35)
+  }
+  c.restore()
+ }
+ for(const f of feetAt)oval(f.x+(side?3:0),f.floor,side?10:7,1.55,'rgba(64,40,14,'+(.48-f.lift*.035)+')')
+ oval(50+shift,62.8+bounce,side?10.8:12,6.8,shade(38,0,62,0,cloth))
+ const order=side?feetAt:[...feetAt].sort((a,b)=>a.floor-b.floor)
+ for(const f of order){
+  const hx=50+shift+f.lane*(side?2:5.5),hy=62.2+bounce
+  const kx=(hx+f.x)/2+(side?2.8+f.lift*.73:f.lane*(1.3+f.lift*.14))
+  const ky=(hy+f.y)/2-(side?f.lift*.24:0)
+  sneaker(f)
+  segment(hx,hy,kx,ky,7.35,7.45,false)
+  segment(kx,ky,f.x,f.y,7.5,5.55,true)
+  if(side&&f.lane<0){
+   c.save();c.globalCompositeOperation='source-atop';c.strokeStyle='#2c143739';c.lineCap='round';c.lineWidth=13
+   c.beginPath();c.moveTo(hx,hy+1);c.lineTo(kx,ky);c.lineTo(f.x,f.y);c.stroke();c.restore()
+  }
+ }
 }
 function mountIsland(){
  careLock=0
  const tray=document.createElement('div');tray.id='outfit'
- tray.innerHTML=`<button id="marketBtn" class="pill" data-act="life-store">${goodsArt(7)}${pair('商店','Shop')}${storeMark()}</button><button data-act="life-write" class="pill">${goodsArt(10)}${pair('描一描','Trace')}</button>`
+ tray.innerHTML=`<button id="marketBtn" class="pill" data-act="life-store">${goodsArt(7)}${pair('補給商店','Shop')}${storeMark()}<span class="needFlag"></span></button>${lifeTests()}<button data-act="life-write" class="pill">${goodsArt(10)}${pair('描一描','Trace')}</button>`
  ui.append(tray)
+ updateNeeds()
  const stall=document.createElement('button')
  stall.className='islandShop'
- stall.style.cssText=pos(...[[50,78],[65,75],[50,78],[35,76],[65,75],[50,78]][island])
+ stall.style.cssText=pos(...[[35,72],[65,73],[35,73],[35,73],[65,73],[35,72]][island])
  stall.dataset.act='life-counter'
  stall.setAttribute('aria-label',shops[island].join(' / '))
- stall.innerHTML=([0,5].includes(island)?'':goodsArt(7))+storeMark()
+ stall.innerHTML=goodsArt(7)+'<b>'+pair('補給商店','Shop')+'</b>'
  board.append(stall)
  const focusIcons=[['apple','book','duck','block','rabbit','puppy'],['squirrel','owl','butterfly','fox','rabbit','apple'],['turtle','shell','gull','fish','duck','dolphin'],['balloon','owl','ship','butterfly','goose','block'],['car','book','plane','block','puppy','balloon'],['chick','cow','sheep','plant','egg','duck']]
  board.querySelectorAll('.landmark').forEach(b=>{
@@ -148,18 +294,15 @@ function shop(startAt){
  selectedGood=startAt??p.bag.findIndex(n=>n>0)
  if(selectedGood<0)selectedGood=wanting('me').includes('water')?2:0
  paid=0
- naturePanel(`<span class="storeTitle">${goodsArt(7)}${pair(...shops[island])}${storeMark()}</span>`,`<div class="shelf">${products.map(([zh,en,price],i)=>`<button class="product" data-good="${i}">${goodsArt(i)}${pair(zh,en)}<b>${price?goodsArt(6)+price:pair('免費','Free')}</b><i></i></button>`).join('')}</div>
+ const tryButton=testMode?'<button id="tryNeeds" data-act="life-needs" class="pill gold">'+pair('飢渴測試','Hunger & thirst')+'</button>':''
+ naturePanel(`<span class="storeTitle">${goodsArt(7)}${pair(...shops[island])}${storeMark()}</span>${tryButton}`,`<div class="shelf">${products.map(([zh,en,price],i)=>`<button class="product" data-good="${i}">${goodsArt(i)}${pair(zh,en)}<b>${price?goodsArt(6)+price:pair('免費','Free')}</b><i></i></button>`).join('')}</div>
  <div class="counter"></div><div id="dining"></div>
- <div id="shopTalk" role="status"></div>${testMode?'<button id="tryNeeds" class="pill">'+pair('試試飢渴提醒','Test needs')+'</button>':''}`,'storeFront biome'+island)
+ <div id="shopTalk" role="status"></div>`,'storeFront biome'+island)
  modal.querySelectorAll('[data-good]').forEach(el=>{
   const pick=()=>{paid=0;selectedGood=+el.dataset.good;counter();speak(...products[selectedGood].slice(0,2))}
   el.onpointerup=e=>{if(e.isPrimary)pick()}
   el.onclick=e=>{if(!e.detail)pick()}
  })
- if($('tryNeeds'))$('tryNeeds').onclick=()=>{
-  for(const id of ['me',livePet()].filter(Boolean))Object.assign(needs(id),{meal:p.day,water:p.day})
-  p.remind=0;careLock=0;close();resetView()
- }
  counter()
 }
 function shopTalk(z,e,read=true){$('shopTalk').innerHTML=pair(z,e);if(read)speak(z,e)}
@@ -193,7 +336,7 @@ function counter(){
   save();counter();expression(2);ping(true)
   const name=me?nick():companions[player.pet][0],whoEn=me?englishName():companions[player.pet][1]
   shopTalk(name+(kind==='water'?'喝好水囉！':'吃飽了！'),whoEn+(kind==='water'?' had a drink!':' is full!'))
-  if(!wanting('me').length&&(!pet||!wanting(pet).length))$('marketBtn')?.classList.remove('hungry')
+  updateNeeds()
  }
  const diners=[...$('dining').querySelectorAll('.diner')]
  diners.forEach(b=>b.onclick=()=>give(b))
@@ -408,6 +551,7 @@ function trace(i){
  resetInk();demo();say()
 }
 function lifeAction(act){
+ if(act==='needs'||act==='stroll'){previewLife(act);return}
  if(act==='store')shop()
  if(act==='counter')walkTo([parseFloat(board.querySelector('.islandShop').style.left),65],()=>{shop();modal.classList.add('onIsland')})
  if(act==='write')trace(Math.max(0,tracings.findIndex(([l])=>!pack().pages.includes(l))))

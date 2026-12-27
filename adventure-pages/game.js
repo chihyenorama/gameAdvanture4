@@ -111,7 +111,7 @@ function gate(){
  <div class="pinDots" aria-label="密碼 / Passcode">${'<i></i>'.repeat(6)}</div>
  <div class="pad">${[1,2,3,4,5,6,7,8,9].map(n=>btn('pin'+n,n,'key')).join('')}
  ${btn('clear',pair('清除','Clear'),'key textKey')}${btn('pin0',0,'key')}${btn('erase','⌫','key textKey','刪除一位 / Delete')}</div>
- <div id="pinError" role="status"></div></div></div>`
+ <div id="pinError" role="status"></div><div id="edition">生活探索版 2.1 · Island Life</div></div></div>`
 }
 function inputCode(key){
  if(!locked)return
@@ -669,7 +669,7 @@ function draw(next){
  }
  if(next==='map'){
   addAtlasButton()
-  if(testMode)$('quickTest').insertAdjacentHTML('beforeend',fieldBtn('trials',pair('探索試玩','Try a trip'),'action'))
+  if(testMode)$('quickTest').insertAdjacentHTML('beforeend',fieldBtn('trials',pair('探索試玩','Try a trip'),'action')+lifeTests())
  }
  if(intro){
   board.querySelector('.farmMapArt')?.remove()
@@ -769,9 +769,6 @@ function drawLand(){
 }
 const mix=(a,b,t)=>a.map((n,j)=>n+(b[j]-n)*t)
 const distance=(a,b)=>Math.hypot((b[0]-a[0])*1.32,b[1]-a[1])
-// Each girl has a row with a greeting, two strides and a rear view.
-const still={front:0,side:7,away:9,back:11}
-const steps={front:[1,2,3,2],side:[4,5,6,7],away:[8,9,8,9],back:[10,11,10,11]}
 function faceSegment(a,b){
  const dx=b[0]-a[0],dy=b[1]-a[1],w=Math.abs(dx)
  if(dy<0&&-dy>w*1.35)return 'back'
@@ -786,43 +783,65 @@ function showPose(hero,id,reverse=false){
  hero.style.setProperty('--poseX',(id<4?0:id<8?1+id%2:3)*100/3+'%')
  hero.style.setProperty('--facing',reverse?-1:1)
 }
-function walkTo(target,arrival){
+function walkTo(target,arrival,preview=false){
  if(moving||!start())return
  moving=true
  const hero=$('hero'),pet=$('buddy'),token=phase
  board.classList.add('onRoute')
+ board.classList.toggle('stepPreview',preview)
+ $('petGuide')?.remove()
+ document.querySelectorAll('#outfit .lifeTests button').forEach(b=>b.disabled=true)
  // Leave enough room below the top row of labels for the child's head.
  target=[target[0],Math.max(45,target[1])]
  const path=[feet]
  // Cross the open plaza when walking between opposite corners.
  if(Math.abs(feet[1]-target[1])>15&&Math.abs(feet[0]-target[0])>16)path.push([50,51])
  path.push(target)
- const lengths=path.slice(1).map((point,i)=>distance(path[i],point))
- const total=lengths.reduce((a,b)=>a+b,0)
+ // Measure stride length in unzoomed island space. The camera and the
+ // pet can move independently without either one changing the footfalls.
+ const w=board.clientWidth,h=board.clientHeight,size=hero.offsetWidth
+ const segments=path.slice(1).map((end,i)=>{
+  const begin=path[i],dx=(end[0]-begin[0])*w/size,dy=(end[1]-begin[1])*h/size
+  const count=Math.max(1,Math.round(Math.hypot(dx/34,dy/16)))
+  return {begin,end,dx:dx/count,dy:dy/count,count,angle:faceSegment(begin,end)}
+ }).filter(s=>s.dx||s.dy)
+ const steps=segments.reduce((n,s)=>n+s.count+1,0)
+ const total=distance(feet,target)
  function point(t,render=false){
-  let d=total*clamp(t,0,1)
-  for(let j=0;j<lengths.length;j++){
-   if(d<=lengths[j]||j===lengths.length-1){
-    const a=path[j],b=path[j+1]
-    if(render&&total){
-     const angle=faceSegment(a,b)
-     const beat=Math.floor(d/2.45)%4
-     const id=t===1?still[angle]:steps[angle][beat]
-     const reverse=(angle==='away'||angle==='side')?b[0]<a[0]:angle==='back'&&beat>=2&&t<1
-     showPose(hero,id,reverse)
-     stepArt(hero,angle,beat,b[0]<a[0],t===1)
+  let stride=steps*clamp(t,0,1)
+  for(const s of segments){
+   const end=s.count+1
+   if(stride<=end){
+    // First and last steps accelerate from / settle onto two planted feet.
+    const u=stride<1?stride*stride/2:stride>s.count?s.count-(end-stride)**2/2:stride-.5
+    const position=mix(s.begin,s.end,u/s.count)
+    if(render&&(preview||!shortMotion)){
+     const index=Math.min(Math.floor(stride),s.count)
+     if(!shortMotion&&index>0&&s.lastPrint!==index){
+      s.lastPrint=index
+      const foot=mix(s.begin,s.end,(index-1)/s.count)
+      const side=s.angle==='side'||s.angle==='away',lane=index%2?1:-1
+      const x=foot[0]+size/w*(side?(lane*1.4+3)*Math.sign(s.dx):lane*6.8)
+      const y=foot[1]+size/h*((side?lane*1.15:0)-1)
+      const print=document.createElement('span')
+      print.className='shoePrint'
+      print.style.cssText=pos(x,y)+';width:'+size*(side?.175:.115)+'px;--heading:'+Math.atan2(s.dy,s.dx)+'rad'
+      board.append(print);setTimeout(()=>print.remove(),1250)
+     }
+     stepArt(hero,s,index,stride-index,u,t===1)
     }
-    return mix(a,b,d/(lengths[j]||1))
+    return position
    }
-   d-=lengths[j]
+   stride-=end
   }
   return target
  }
- const duration=total?ms(clamp(total*41,480,3200)):0
+ const duration=steps?(preview?steps*390:ms(clamp(steps*255,490,3600))):0
  const lag=petSet()?Math.min(duration*.38,ms(255)):0
- const first=performance.now(),fromZoom=zoom,scale=arrival?Math.max(zoom,1.65):zoom
+ const first=performance.now(),fromZoom=zoom,scale=preview&&!shortMotion?2.05:arrival?Math.max(zoom,1.65):zoom
  const startingPan=[px,py]
  board.style.transition='none'
+ if(shortMotion)hero.classList.remove('onFoot')
  hero.classList.add('walking');pet.classList.add('walking')
  const firstPet=partnerAt(feet),lastPet=partnerAt(target)
  function advance(now){
@@ -835,15 +854,19 @@ function walkTo(target,arrival){
   const trailing=point(Math.max(0,pt-Math.sin(pt*Math.PI)*Math.min(.17,2/Math.max(total,1))))
   const petSpot=mix(mix(firstPet,[trailing[0],trailing[1]+2],Math.min(1,pt*4)),lastPet,clamp((pt-.7)/.3,0,1))
   place(pet,petSpot)
-  const smooth=t*t*(3-2*t)
+  const focus=preview?Math.min(1,t*4):t
+  const smooth=focus*focus*(3-2*focus)
   zoom=fromZoom+(scale-fromZoom)*smooth
-  const pan=mix(startingPan,[(50-target[0])*board.clientWidth*.01*scale,(50-target[1])*board.clientHeight*.01*scale],smooth)
+  const aim=preview?current:target
+  const pan=preview&&shortMotion?startingPan:mix(startingPan,[(50-aim[0])*w*.01*scale,(50-aim[1])*h*.01*scale+(preview?size*.37*scale:0)],smooth)
   px=pan[0];py=pan[1];camera()
   if(t===1)hero.classList.remove('walking')
   if(pt===1)pet.classList.remove('walking')
-  if(elapsed<duration+lag+(arrival?ms(300):0))frame=requestAnimationFrame(advance)
+  if(elapsed<duration+lag+(arrival||preview?ms(300):0))frame=requestAnimationFrame(advance)
   else{
-   feet=target;moving=false;board.classList.remove('onRoute')
+   feet=target;moving=false;board.classList.remove('onRoute','stepPreview')
+   document.querySelectorAll('#outfit .lifeTests button').forEach(b=>b.disabled=false)
+   if(preview){resetView();return}
    if(arrival)arrival()
    else if(screen==='land'&&!modal.firstChild){
     const near=[...board.querySelectorAll('.wildSpot')].find(el=>cuddle.includes(el.dataset.act.slice(7))&&distance(feet,[parseFloat(el.style.left),parseFloat(el.style.top)])<8)
@@ -859,7 +882,8 @@ function visit(i){
  walkTo(destination,i===6?choosePet:()=>isCabin(i)?openCabin(i):ask(i))
 }
 function resetView(){
- $('hero').classList.remove('onFoot');showPose($('hero'),0)
+ const hero=$('hero')
+ hero.classList.remove('onFoot');hero.dataset.pose='';showPose(hero,0)
  board.style.transition=`transform ${ms(360)}ms ease`
  frameIsland()
 }
@@ -1618,7 +1642,7 @@ function bindLife(q,stage){
 function lifeChooser(k=0){
  const choose=[0,5,1,2,3,4].map(j=>'<button data-isle="'+j+'" class="pill '+(k===j?'green':'')+'">'+pair(destinations[j],english[destinations[j]])+'</button>').join('')
  const tasks=order.map(i=>'<h3>'+stopNumber(i)+' · '+pair(sites[k][i],english[sites[k][i]])+'</h3>'+bank[k][i].map((q,s)=>'<button class="lifeTaskLink" data-jump="'+k+','+i+','+s+'">'+pair((s+1)+'. '+q.zh,q.en)+'</button>').join('')).join('')
- panel('<header>'+pair('任務試玩','Try an activity')+closeBtn()+'</header><div class="islandSelect">'+choose+'</div><div class="lifeTaskList"><h2>'+pair(destinations[k],english[destinations[k]])+'</h2>'+tasks+'</div>')
+ panel('<header>'+pair('任務試玩','Try an activity')+lifeTests()+closeBtn()+'</header><div class="islandSelect">'+choose+'</div><div class="lifeTaskList"><h2>'+pair(destinations[k],english[destinations[k]])+'</h2>'+tasks+'</div>')
  modal.querySelectorAll('[data-isle]').forEach(el=>el.onclick=()=>lifeChooser(+el.dataset.isle))
  modal.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>{
   const [k,i,s]=b.dataset.jump.split(',').map(Number)
@@ -2294,7 +2318,7 @@ function sightAnswer(correct,button){
 }
 function trials(){
  const sections=travelPools.map((pool,i)=>`<h2>${i?pair('天空 · 25','Sky · 25'):pair('海上 · 25','Sea · 25')}</h2><div class="natureGrid album">${pool.map(k=>fieldBtn('trial-'+k,iconArt(k)+namePair(k),'tile')).join('')}</div>`).join('')
- naturePanel(pair('探索試玩','Explore preview'),`${agePicker()}<div class="miniNav">${destinations.map((n,i)=>fieldBtn('direct-'+i,pair(n,english[n]))).join('')}</div>${sections}`)
+ naturePanel(pair('探索試玩','Explore preview')+lifeTests(),`${agePicker()}<div class="miniNav">${destinations.map((n,i)=>fieldBtn('direct-'+i,pair(n,english[n]))).join('')}</div>${sections}`)
 }
 function carColours(){
  return `<div class="carStudy">${pair('點一下和車身一樣的顏色。','Tap the colour of the car body.')}
@@ -2601,7 +2625,17 @@ for(let k=1;k<5;k++){
 }
 
 if('serviceWorker' in navigator && location.protocol!=='file:'){
- navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{
+ // An existing offline copy may still be serving the previous edition.
+ // Refresh only an untouched lock screen. Never restart a child's session.
+ const initialWorker=navigator.serviceWorker.controller
+ if(initialWorker)navigator.serviceWorker.addEventListener('controllerchange',()=>{
+  if(screen==='gate'&&locked&&!digits)location.reload()
+  else toast(pair('新版已備妥，下次開啟生效','Update ready for next launch'))
+ },{once:true})
+ navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
+  if(initialWorker)reg.update().catch(()=>{})
+  return navigator.serviceWorker.ready
+ }).then(()=>{
   document.body.classList.add('hasOffline')
  }).catch(()=>document.body.classList.add('offlineFailed'))
 }

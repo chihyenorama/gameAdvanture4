@@ -6,9 +6,17 @@
 .face[data-mood="1"]{--m:33.333%}.face[data-mood="2"]{--m:66.667%}.face[data-mood="3"]{--m:100%}
 .provision{width:34px;background-image:url("market.webp");background-size:400% 300%;background-position:var(--col) var(--row);clip-path:inset(1%)}
 .item6{width:26px}
-#hero{width:clamp(76px,10.4%,160px);z-index:4;--step:.4s}
-#hero.onFoot .sprite:before{background-image:url("stride.webp");background-size:500% 200%;background-position:var(--frame) var(--poseY,0%);width:80%;translate:calc(var(--offset) * var(--facing)) 0}
-#hero.walking .sprite{animation:footfall .203s ease-in-out infinite}
+#hero{width:clamp(86px,12.2%,184px);z-index:4}
+#hero .legs{display:none;position:absolute;inset:0;width:100%;height:112%}
+#hero.onFoot .legs{display:block}
+#hero.onFoot .sprite:before{background-image:url("stride.webp");background-size:500% 200%;background-position:var(--frame) var(--poseY,0%);width:80%;translate:calc(var(--offset) * var(--facing)) 0;clip-path:var(--hem)}
+#hero.walking .sprite{animation:none}
+#hero.onFoot .sprite{transform:translate(var(--lean),var(--lift))}
+#hero.onFoot:after{opacity:.54}
+#outfit .lifeTests button:disabled{opacity:.7}
+#board.stepPreview .landmark,#board.stepPreview .petHouse,#board.stepPreview .islandShop,#board.stepPreview .pebble,#board.stepPreview .wildSpot{visibility:hidden}
+#board .shoePrint{pointer-events:none;position:absolute;transform:translate(-50%,-50%) rotate(var(--heading));height:10px;max-height:1.4%;border-radius:100%;background:linear-gradient(90deg,#684315 0 27%,transparent 28% 36%,#684315 37%);animation:traceStep 1.2s ease-out forwards}
+@keyframes traceStep{0%{opacity:.28}100%{opacity:0}}
 #hero:after,#buddy:after{content:"";position:absolute;width:55%;height:9%;background:#43301042;filter:blur(2px);border-radius:100%;top:89%;left:22%;z-index:-1}
 #buddy{width:clamp(40px,5.6%,94px);z-index:3}
 #board .openStop{display:flex;align-items:center;gap:2px;z-index:2;min-width:64px}
@@ -27,8 +35,9 @@
 .coins{border-radius:99px;padding:3px 8px;color:#854910;background:#ffe091;gap:3px;white-space:nowrap}
 .islandShop{transform:translate(-50%,-50%);width:8%;min-width:56px;display:grid;place-items:center;filter:drop-shadow(0 3px 3px #4d2e2344)}
 .islandShop .item7{width:100%;max-width:86px}
-.islandShop .coins{border:2px solid white;font-size:14px;padding:2px 9px;margin-top:-8px}
-.islandShop .item6{width:21px}
+.islandShop>b{display:block;white-space:nowrap;border:2px solid #fff6d6;border-radius:23px;padding:3px 11px;font-size:14px;margin-top:-8px;z-index:1;background:#066657;color:white;box-shadow:0 2px #084f43}
+.islandShop>b small{color:#fff0be;font-size:11px}
+@media(orientation:portrait){.islandShop>b{font-size:12px;padding:2px 8px}}
 #outfit .hungry{background:#ffde75}
 #careNote{position:absolute;top:12%;left:50%;transform:translateX(-50%);z-index:9;max-width:95%;width:max-content;padding:6px 15px;border-color:#fff2a2}
 .callPet,#careNote .face{width:55px}
@@ -116,7 +125,50 @@
 .diner .dinePet,.diner .face{width:min(10vh,86px)}
 .diner span>small{display:block;color:var(--paint);font-size:14px;margin-top:4px}
 #shopTalk{font-size:18px;margin:14px 10px 0;color:var(--paint);min-height:42px}
-#tryNeeds{margin:8px auto 0;font-size:14px;min-height:40px}
+#pinError:empty{display:none}
+#edition{color:#227269;font-size:14px;margin-top:18px;margin-bottom:7px}
+#pinError:not(:empty)+#edition{display:none}
+#quickTest{max-width:calc(100% - 235px);align-items:center}
+#quickTest .lifeTests{min-height:56px}
+.lifeTests{display:flex;gap:5px;flex:none;align-items:stretch}
+.lifeTests .pill,#tryNeeds{background:linear-gradient(#227872,#116064);color:white;border:2px solid #fff4bf;text-shadow:0 1px #084e51;font-size:15px;padding:3px 13px;box-shadow:0 3px #114c4b,0 4px 12px #063f4a4f;white-space:nowrap}
+.lifeTests .pill .pair small,#tryNeeds .pair small{color:#eefed4}
+#tryNeeds{margin-left:auto;margin-right:8px}
+#outfit .lifeTests .pill{padding:4px 13px}
+#marketBtn{border-color:#ffe694}
+.needFlag:not(:empty){position:absolute;top:-32px;right:8px;display:flex;align-items:center;background:#fff5d3;border:2px solid #dc892b;border-radius:30px;padding:0 4px}
+.needFlag .provision{width:30px}
+#careNote{border-radius:26px;top:max(11%,78px);padding:5px 8px 5px 12px;box-shadow:0 5px #d08c37,0 8px 20px #7344104d}
+#careNote>b{display:grid;align-items:center;min-height:47px;background:#006b63;padding:4px 14px;border-radius:20px;color:white;text-shadow:none;font-size:16px;white-space:nowrap}
+#careNote>b small{color:white}
+#petGuide{top:10%;font-size:14px}
+@media(max-width:1090px){
+ #quickTest button{padding:3px 11px;font-size:15px}
+}
+@media(max-width:950px),(orientation:portrait){
+ #quickTest{max-width:96%;gap:6px}
+ #quickTest button{padding:3px 8px;font-size:14px}
+ .atlasBtn{bottom:13%}
+}
+@media(max-width:690px){
+ #quickTest{flex-wrap:wrap}
+ #quickTest .lifeTests{min-height:44px}
+ #outfit{gap:5px}
+ #outfit .lifeTests .pill,#outfit .pill{padding:2px 6px;font-size:13px}
+ #outfit .item7,#outfit .item10,.storeTitle .item7{display:none}
+ .storeTitle{font-size:16px;gap:5px}
+ #tryNeeds{padding:2px 7px;margin-right:0}
+ #careNote{font-size:15px;gap:3px}
+ #careNote .callPet{display:none}
+}
+@media(max-width:430px){
+ #outfit{width:96%;justify-content:center;flex-wrap:wrap}
+ #outfit .lifeTests{order:3;justify-content:center}
+ #outfit .pill .coins{padding:1px 4px}
+ #outfit .item6{width:17px}
+ .panel header{flex-wrap:wrap}
+ .panel header>.lifeTests{order:3;width:100%;justify-content:center}
+}
 .traceView{width:min(94vw,860px)}
 .glyphSet{display:flex;gap:6px;justify-content:center;margin:9px auto 12px}
 .glyphSet button{border-radius:14px;font-size:25px;background:white;box-shadow:0 3px #edd49f;position:relative}
