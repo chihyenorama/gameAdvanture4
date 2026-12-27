@@ -32,6 +32,29 @@ window.addEventListener('pointerdown',e=>touching.add(e.pointerId),true)
 for(const t of ['pointerup','pointercancel'])window.addEventListener(t,e=>{touching.delete(e.pointerId);restFinger=performance.now()+550},true)
 window.addEventListener('blur',()=>touching.clear())
 const handsBusy=()=>touching.size||performance.now()<restFinger
+// Mobile browsers can suppress the first click after a drag. Accept a short,
+// stationary tap once, only while the same action is still visible.
+let pendingTap
+document.addEventListener('pointerdown',e=>{
+ pendingTap=null
+ if(e.pointerType!=='touch'||!e.isPrimary)return
+ const b=e.target.closest('button[data-act],button[data-glyph],#wipe,#copyDemo,#nextGlyph')
+ if(!b||b.disabled||b.closest('[inert]'))return
+ pendingTap={b,x:e.clientX,y:e.clientY,id:e.pointerId,when:performance.now()}
+},true)
+document.addEventListener('click',e=>{
+ if(pendingTap?.b.contains(e.target))pendingTap=null
+},true)
+document.addEventListener('pointercancel',()=>pendingTap=null,true)
+document.addEventListener('pointerup',e=>{
+ const tap=pendingTap
+ if(!tap||tap.id!==e.pointerId||performance.now()-tap.when>600||Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>8)return
+ setTimeout(()=>{
+  if(tap===pendingTap&&tap.b.isConnected&&!tap.b.disabled&&tap.b.contains(document.elementFromPoint(e.clientX,e.clientY))){
+   pendingTap=null;tap.b.click()
+  }
+ },165)
+},true)
 function lifeTick(r,delta){
  if(!['trip','land'].includes(screen)||!remaining())return
  const p=pack(),pet=livePet()
@@ -68,14 +91,21 @@ function mountIsland(){
  const tray=document.createElement('div');tray.id='outfit'
  tray.innerHTML=`<button id="marketBtn" class="pill" data-act="life-store">${goodsArt(7)}${pair('商店','Shop')}${storeMark()}</button><button data-act="life-write" class="pill">${goodsArt(10)}${pair('描一描','Trace')}</button>`
  ui.append(tray)
+ const stall=document.createElement('button')
+ stall.className='islandShop'
+ stall.style.cssText=pos(...[[50,78],[65,75],[50,78],[35,76],[65,75],[50,78]][island])
+ stall.dataset.act='life-counter'
+ stall.setAttribute('aria-label',shops[island].join(' / '))
+ stall.innerHTML=([0,5].includes(island)?'':goodsArt(7))+storeMark()
+ board.append(stall)
  const focusIcons=[['apple','book','duck','block','rabbit','puppy'],['squirrel','owl','butterfly','fox','rabbit','apple'],['turtle','shell','gull','fish','duck','dolphin'],['balloon','owl','ship','butterfly','goose','block'],['car','book','plane','block','puppy','balloon'],['chick','cow','sheep','plant','egg','duck']]
  board.querySelectorAll('.landmark').forEach(b=>{
   const i=+b.dataset.act.slice(-1)
-  if(isCabin(i)){b.classList.add('indoor');return}
+  if(isCabin(i)){b.classList.add('indoor');b.style.top=(i===1?30:81)+'%';b.style.width='130px';b.style.height='auto';return}
   const [x,y]=tracks[island][i]
   b.classList.add('openStop')
   b.style.top=(y<40?34:67)+'%'
-  b.style.left=x+'%'
+  b.style.left=(x<30?23:x>70?78:x)+'%'
   b.style.width='auto';b.style.height='auto'
   b.insertAdjacentHTML('afterbegin',`<span class="stopArt">${iconArt(focusIcons[island][i])}</span>`)
  })
@@ -121,7 +151,11 @@ function shop(startAt){
  naturePanel(`<span class="storeTitle">${goodsArt(7)}${pair(...shops[island])}${storeMark()}</span>`,`<div class="shelf">${products.map(([zh,en,price],i)=>`<button class="product" data-good="${i}">${goodsArt(i)}${pair(zh,en)}<b>${price?goodsArt(6)+price:pair('免費','Free')}</b><i></i></button>`).join('')}</div>
  <div class="counter"></div><div id="dining"></div>
  <div id="shopTalk" role="status"></div>${testMode?'<button id="tryNeeds" class="pill">'+pair('試試飢渴提醒','Test needs')+'</button>':''}`,'storeFront biome'+island)
- modal.querySelectorAll('[data-good]').forEach(el=>el.onclick=()=>{paid=0;selectedGood=+el.dataset.good;counter();speak(...products[selectedGood].slice(0,2))})
+ modal.querySelectorAll('[data-good]').forEach(el=>{
+  const pick=()=>{paid=0;selectedGood=+el.dataset.good;counter();speak(...products[selectedGood].slice(0,2))}
+  el.onpointerup=e=>{if(e.isPrimary)pick()}
+  el.onclick=e=>{if(!e.detail)pick()}
+ })
  if($('tryNeeds'))$('tryNeeds').onclick=()=>{
   for(const id of ['me',livePet()].filter(Boolean))Object.assign(needs(id),{meal:p.day,water:p.day})
   p.remind=0;careLock=0;close();resetView()
@@ -235,13 +269,14 @@ function findRock(){
  box.disabled=true
  let start
  function reveal(){
-  stone.style.translate='-110% 3%';stone.disabled=true;box.disabled=false
+  stone.style.translate='-110% 3%';stone.disabled=true
+  setTimeout(()=>{if(box.isConnected)box.disabled=false},155)
   expression(2);modal.querySelector('.stoneHint>.pair').outerHTML=pair('打開寶箱！','Open the chest!')
   playClip('tap')
  }
  stone.onpointerdown=e=>{start=[e.clientX,e.clientY];stone.setPointerCapture(e.pointerId)}
  stone.onpointermove=e=>{if(start)stone.style.translate=clamp(e.clientX-start[0],-260,260)+'px '+clamp(e.clientY-start[1],-80,80)+'px'}
- stone.onpointerup=()=>{start=null;reveal()}
+ stone.onpointerup=e=>{if(!start)return;const drag=Math.hypot(e.clientX-start[0],e.clientY-start[1])>8;start=null;if(drag)reveal()}
  stone.onpointercancel=()=>{stone.style.translate='';start=null}
  stone.onclick=()=>{if(!stone.disabled)reveal()}
  greet('移開石頭看看。','Move the stone.')
@@ -311,7 +346,7 @@ function trace(i){
  modal.classList.add('onIsland')
  const svg=$('copybook'),strokes=[...svg.querySelectorAll('.stencil')],dot=$('lead'),pencil=$('pencil'),reveal=$('showLine'),ink=$('ink')
  let current=0,progress=0,pointer=null,pen=null,prevPoint,complete=false
- const say=()=>speak(num?'數字'+word+'。從綠點往下描。':'書，先看示範，從綠點開始。',num?'Trace '+en+'.':('Book. Trace the letter '+glyph+'.'))
+ const say=()=>speak(num?'數字'+word+'。從綠點開始描。':'書，先看示範，從綠點開始。',num?'Trace '+en+'.':('Book. Trace the letter '+glyph+'.'))
  const at=(a,t)=>a.getPointAtLength(t*a.getTotalLength())
  function move(node,point){node.setAttribute('cx',point.x);node.setAttribute('cy',point.y)}
  function hint(z,e,m){$('writeHint').innerHTML=pair(z,e);expression(m)}
@@ -374,6 +409,7 @@ function trace(i){
 }
 function lifeAction(act){
  if(act==='store')shop()
+ if(act==='counter')walkTo([parseFloat(board.querySelector('.islandShop').style.left),65],()=>{shop();modal.classList.add('onIsland')})
  if(act==='write')trace(Math.max(0,tracings.findIndex(([l])=>!pack().pages.includes(l))))
  if(act==='letter')trace(5)
  if(act==='rock')findRock()
@@ -401,6 +437,7 @@ function changeView(){
  const v=board.querySelector('.vista')
  v.classList.toggle('lookDown',!!trip.down)
  $('viewToggle').innerHTML=travelControl()
+ if(crossing?.atEnd)crossing.paint(performance.now())
  if(trip.air&&trip.down){$('findLand').hidden=false;greet('看看下面，找到島了嗎？','Can you see our island below?')}
  else if(trip.air)$('findLand').hidden=true
 }
@@ -430,7 +467,7 @@ function startPassage(){
  const v=board.querySelector('.vista')
  v.classList.add('voyage')
  v.classList.toggle('lookDown',!!trip.down)
- v.insertAdjacentHTML('afterbegin',`<div class="nearPier"></div><div class="wake"></div><div class="approach scene${i}"></div>
+ v.insertAdjacentHTML('afterbegin',`<div class="nearPier"></div><div class="wake"></div><div class="approach" style="--x:${i%4*100/3}%;--y:${i>3?100:0}%"></div>
  <div class="flyingClouds">${[0,1,2,3,4].map(j=>`<i style="--h:${[23,3,37,62,51][j]}%;--w:${[16,26,13,25,15][j]}vw">${goodsArt(11)}</i>`).join('')}</div>
  <div class="seaLines">${Array.from({length:17},(_,i)=>`<i style="left:${i*39%100}%;top:${i*73%94}%;width:${2+i%5}%"></i>`).join('')}</div>
  <div class="shipBow"><div></div></div>`)
@@ -455,8 +492,8 @@ function startPassage(){
   port.style.transform='translateX('+(-t*320)+'vw)'
   const airDown=air&&trip.down
   land.style.left=airDown?74-28*t+'%':(trip.down?50:95-41*t)+'%'
-  land.style.top=airDown?(80-29*t)+'%':(air?60:44)+'%'
-  land.style.scale=airDown?.45+.72*t:.11+.94*t**2
+  land.style.top=airDown?(69-18*t)+'%':(air?60:44-9*t)+'%'
+  land.style.scale=airDown?.52+.56*t:.16+.86*t**2
   land.style.opacity=airDown?1:Math.min(1,t*5)
   craft.style.left=airDown?6+9*t+'%':(-3+Math.min(1,t*5)*14+20*t)+'%'
   craft.style.top=(air?(airDown?37:57-22*Math.sin(t*Math.PI)):65-9*t)+'%'
@@ -464,6 +501,7 @@ function startPassage(){
   sight.style.translate=shortMotion?'0 0':(9-15*phase)+'vw 0'
   for(const [j,el] of clouds.entries())el.style.transform='translateX('+(((1.1+j*.31-t*(.65+j*.25)+4.5)%1.5-.3)*100)+'vw)'
   if(phase>=1){
+   cx.atEnd=true
    $('pauseWay').hidden=true
    const go=dock.querySelector('[data-act="x-next"]')
    if(at===n-1)go.innerHTML=pair('到了！登島','Go ashore')
@@ -472,6 +510,7 @@ function startPassage(){
   }
   cx.frame=requestAnimationFrame(advance)
  }
+ cx.paint=advance
  advance(performance.now())
 }
 function nextLeg(){
