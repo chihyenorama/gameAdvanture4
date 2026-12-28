@@ -111,7 +111,7 @@ function gate(){
  <div class="pinDots" aria-label="密碼 / Passcode">${'<i></i>'.repeat(6)}</div>
  <div class="pad">${[1,2,3,4,5,6,7,8,9].map(n=>btn('pin'+n,n,'key')).join('')}
  ${btn('clear',pair('清除','Clear'),'key textKey')}${btn('pin0',0,'key')}${btn('erase','⌫','key textKey','刪除一位 / Delete')}</div>
- <div id="pinError" role="status"></div><div id="edition">生活探索版 2.1 · Island Life</div></div></div>`
+ <div id="pinError" role="status"></div><div id="edition">姊妹探險家 3.0 · Sisters at Sea</div></div></div>`
 }
 function inputCode(key){
  if(!locked)return
@@ -157,6 +157,7 @@ function adopt(i){
  updateWallet();save();close();ping(true)
  $('petGuide')?.remove()
  refreshFriend()
+ Family.guide()
  if(petSet())speak(companions[i][0]+'要跟你出發囉！')
 }
 function refreshFriend(){
@@ -561,9 +562,10 @@ const limit=()=>Math.min(MAX_SECONDS,BASE_SECONDS+player.round.bonusSeconds)*100
 const remaining=()=>Math.max(0,limit()-player.round.used)
 const fmt=n=>`${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`
 function refreshClock(){
+ Family.clock()
  if(!$('clock'))return
  $('clock').textContent=fmt(Math.ceil(remaining()/1000))
- $('clock').classList.toggle('warn',remaining()<=180000)
+ $('clock').classList.toggle('warn',remaining()<=300000)
 }
 let visible=!document.hidden
 function tick(){
@@ -600,7 +602,7 @@ function close(){
  question=null
 }
 function select(i){
- tick();save();who=i;player=(testMode?testProfiles:profiles)[i]||null
+ tick();save();Family.stash();who=i;player=(testMode?testProfiles:profiles)[i]||null
  draw(i<0?'intro':'map')
  if(!player)return
  save()
@@ -632,6 +634,7 @@ function hud(){
  ${screen!=='map'?btn('map',icon('map')+bi('海圖'),'pill'):''}
  ${btn('switch',`<span id="portrait">${sprite(who)}</span><span class="kidName">${kidName(who)}</span>`,'pill',kidName(who)+' · 更換冒險家 / Switch player')}
  ${btn('book',icon('star')+(screen==='land'?`${countOn(island)} / 30`:`${player.done.length} / 180`)+icon('book'),'pill','冒險手記')}
+ ${Family.entry()}
  </div><div class="row">
  ${btn('time',icon('clock')+'<span id="clock"></span>','pill','遊玩時間與家長設定')}
  ${circle('audio',player.sound?'sound':'mute','聲音設定 / Sound settings')}${circle('parent','lock','家長專區')}
@@ -669,6 +672,7 @@ function draw(next){
  }
  if(next==='map'){
   addAtlasButton()
+  Family.map()
   if(testMode)$('quickTest').insertAdjacentHTML('beforeend',fieldBtn('trials',pair('探索試玩','Try a trip'),'action')+lifeTests())
  }
  if(intro){
@@ -764,6 +768,7 @@ function drawLand(){
   (island===0&&!petSet()?`<div id="petGuide">🐾 ${pair('先去寵物小屋領取旅伴','Visit the Pet Cottage to choose a friend')}</div>`:'')
  addFieldTools()
  mountIsland()
+ Family.arrive()
  if(island===0&&!petSet())greet('先去寵物小屋領取旅伴','Visit the Pet Cottage to choose a friend')
  frameIsland()
 }
@@ -865,6 +870,7 @@ function walkTo(target,arrival,preview=false){
   if(elapsed<duration+lag+(arrival||preview?ms(300):0))frame=requestAnimationFrame(advance)
   else{
    feet=target;moving=false;board.classList.remove('onRoute','stepPreview')
+   Family.record('isle',{island,x:feet[0],y:feet[1]})
    document.querySelectorAll('#outfit .lifeTests button').forEach(b=>b.disabled=false)
    if(preview){resetView();return}
    if(arrival)arrival()
@@ -878,6 +884,7 @@ function walkTo(target,arrival,preview=false){
 }
 function visit(i){
  resetReminder()
+ if(i<6&&!moving)Family.sign(i)
  const destination=tracks[island][i].slice(2)
  walkTo(destination,i===6?choosePet:()=>isCabin(i)?openCabin(i):ask(i))
 }
@@ -970,7 +977,7 @@ function timePanel(){
  const r=player.round
  panel(`<header>${kids[who]} · 遊玩時間 / Play time${closeBtn()}</header><h2>本局 / Total　${fmt(limit()/1000)} / 55:00</h2>
  <p>已玩 / Played ${fmt(Math.floor(r.used/1000))}　加時 / Bonus +${fmt(r.bonusSeconds)}<br>答對與尋寶 / Correct answers & finds　${r.rewards}</p>
- <p>登島或出海後開始計時。每局從 30 分鐘開始，答對和尋寶合併計次，最多 55 分鐘。<br><small>Start with 30 minutes on land or at sea. Answers and finds share a 55-minute limit.</small></p>
+ <p>回家、登島或出發時開始計時。每局從 30 分鐘開始，答對和尋寶合併計次，最多 55 分鐘。剩 5 分鐘會顯示倒數。<br><small>Time starts at home, on land or on a trip. Start with 30 minutes, up to 55. Watch for the five-minute countdown.</small></p>
  <div class="stat"><span>1–5　+60 秒 / s</span><span>6–10　+30 秒 / s</span><span>11–15　+20 秒 / s</span><span>16+　+15 秒 / s</span></div>
  ${player.history.length?'<h3>最近的冒險 / Recent rounds</h3>'+player.history.slice(-5).reverse().map(h=>`<p>${h.date}　${h.minutes} 分鐘 / min　發現 / Finds ${h.finds}</p>`).join(''):''}
  ${btn('parent','家長開新一局','action')}`)
@@ -1744,7 +1751,7 @@ function tickExplore(r,delta){
  setTimeout(()=>notice.remove(),8500)
 }
 function islandObjects(){
- const pts=island===5?[[18,22],[50,21],[82,22],[27,51],[37,53],[69,57],[80,48]]:[[25,44],[36,23],[75,43],[33,59],[65,59],[64,23]]
+ const pts=island===5?[[23,26],[56,26],[76,26],[27,51],[37,53],[69,57],[80,48]]:[[25,44],[36,23],[75,43],[33,59],[65,59],[64,23]]
  return fieldSets[island].map((k,j)=>`<button type="button" class="wildSpot wild-${k}" data-act="x-look-${k}" aria-label="${fieldGuide[k].slice(0,2).join(' / ')}" style="${pos(...(pts[j]||[[21,55],[81,55]][j-6]))};--delay:-${j*.47}s">${iconArt(k)}<i>+</i></button>`).join('')
 }
 function addAtlasButton(){
@@ -2135,10 +2142,10 @@ function exploreAction(action,button){
  if(a==='snap'){photo(b);button.innerHTML=pair('已收進相簿','Saved')}
  if(a==='gather')gather(b,button)
  if(a==='direct'&&start())enterLand(+b)
- if(a==='sea'||a==='air')depart(+b,a==='air')
+ if(a==='sea'||a==='air')Voyage.boarding(+b,a==='air')
  if(a==='trial'&&testMode)depart(5,travelPools[1].includes(b),b)
  if(!trip||screen!=='trip')return
- if(a==='spot')look(trip.k)
+ if(a==='spot')Voyage.approach()
  if(a==='observe'){if(trip.claimed)close();observe()}
  if(a==='replay')speak(trip.prompt.z,trip.prompt.e)
  if(a==='wrong'||a==='right')sightAnswer(a==='right',button)
@@ -2411,6 +2418,7 @@ function answerPair(q,zh,en){
  $('hint').innerHTML=pair(zh,en);speak(zh,en)
 }
 function ask(i,slot){
+ Family.record('isle',{island,x:tracks[island][i][2],y:tracks[island][i][3],station:i})
  $('nudge')?.remove()
  close()
  const section=bank[island][i]
@@ -2421,7 +2429,9 @@ function ask(i,slot){
  const options=q.answers.slice(),correct=options.shift()
  q.answer=Math.floor(Math.random()*(options.length+1))
  options.splice(q.answer,0,correct)
+ Quests.prepare(q)
  const head=`<header><span class="quizSite">${friend('quizPal')}${pair(stopNumber(i)+' · '+siteName(i),english[siteName(i)])}</span><div class="slots">${buttons}</div>${circle('read','sound','念題目')}${closeBtn()}</header><h2 id="prompt">${pair(q.zh,q.en)}</h2>`
+ if(Quests.special(q,head))return
  if(q.kind==='match'){
   panel(head+matchMarkup(q)+`<p id="hint"></p>`);q.matchMatched=[];q.matchSelected=null;renderMatch(q);speak(q.zh,q.en);return
  }
@@ -2496,7 +2506,8 @@ function win(){
  player.solved++;save();refreshHud()
  markProgress()
  const final=isNew&&countOn(island)===30
- const message=final?pair('全島 30 題都完成了！','All 30 challenges complete!'):bi(isNew?'找到一顆星星！':'又答對了！')
+ Quests.reward(q,isNew)
+ const message=final?pair('全島完成！收納箱有新家具。','Island complete! Check storage for a gift.'):Quests.result(q,isNew)
  const next=bank[island][q.i].findIndex((_,slot)=>!player.done.includes(taskId(island,q.i,slot)))
  panel(`<div class="bigPic float success">${expressionPic(2)}${friend('quizPal')}${final?'🏆':'⭐'}</div><h2>${message}</h2>${bonusBadge(added)}
  <p>${kidName(who)} · ${destinations[island]} / ${english[destinations[island]]}　${countOn(island)} / 30</p>
@@ -2531,6 +2542,7 @@ function dispatch(act,button){
  if(act==='oops'){toast('請家長再試一次');return}
  if(act==='reset'){reset();return}
  if(!remaining())return
+ if(act.startsWith('fam-')){if(!moving)Family.action(act.slice(4));return}
  if(act.startsWith('life-')){if(!moving)lifeAction(act.slice(5),button);return}
  if(act.startsWith('x-')){if(!moving)exploreAction(act.slice(2),button);return}
  if(moving&&act!=='map'&&act!=='audio'&&act!=='switch')return
@@ -2573,7 +2585,7 @@ function dispatch(act,button){
   case 'cottage':visit(6);break
   case 'leavePet':adopt(null);resetView();break
   case 'back':close();resetView();break
-  case 'map':draw('map');break
+  case 'map':Family.record('pier');draw('map');break
   case 'book':journal();break
   case 'time':timePanel();break
   case 'plus':changeZoom(zoom+.28);break

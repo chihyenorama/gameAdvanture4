@@ -304,6 +304,7 @@ function shop(startAt){
   el.onclick=e=>{if(!e.detail)pick()}
  })
  counter()
+ Family.shop()
 }
 function shopTalk(z,e,read=true){$('shopTalk').innerHTML=pair(z,e);if(read)speak(z,e)}
 function counter(){
@@ -379,6 +380,7 @@ function collectionShelf(){
  return `<div class="collection">${storeMark()}${p.opened.length?songButton():goodsArt(9)+pair('尋找音樂寶箱','Find a music chest')}<span>${goodsArt(10)}${p.pages.join(' · ')||'—'}</span></div>`
 }
 function leaveOverlay(){
+ Family.leave()
  if(pearlSource||playTicket)stopPearl()
  traceRun++
  modal.classList.remove('onIsland','inField','petTalk','passView')
@@ -400,6 +402,7 @@ function outdoorQuiz(q){
  if(hint)zone.lastElementChild.append(hint)
 }
 function openCabin(i){
+ Family.record('isle',{island,x:tracks[island][i][2],y:tracks[island][i][3],station:i})
  const p=pack(),id=6+island
  naturePanel(pair(siteName(i),english[siteName(i)]),`<div class="cabin scene${island}">${sprite(who)}${p.opened.includes(id)?'':btn('life-chest',goodsArt(9),'inCabin','打開寶箱 / Chest')}</div>
  <div class="miniNav">${btn('life-go'+i,pair('小屋闖關','Challenge'))}${btn('life-letter',goodsArt(10)+pair('翻開書','Trace b'),'pill')}${p.opened.includes(id)?songButton():''}</div>`,'houseVisit')
@@ -574,17 +577,7 @@ function stopPassage(){
  if(crossing)cancelAnimationFrame(crossing.frame)
  crossing=null
 }
-const front=()=>pair('看前方','Look ahead')
-const travelControl=()=>trip.air?(trip.down?front():pair('往下看','Look down')):trip.down?pair('看全船','See boat'):pair('到船頭','Bow view')
-function changeView(){
- trip.down=!trip.down
- const v=board.querySelector('.vista')
- v.classList.toggle('lookDown',!!trip.down)
- $('viewToggle').innerHTML=travelControl()
- if(crossing?.atEnd)crossing.paint(performance.now())
- if(trip.air&&trip.down){$('findLand').hidden=false;greet('看看下面，找到島了嗎？','Can you see our island below?')}
- else if(trip.air)$('findLand').hidden=true
-}
+function changeView(){crossing?.switchView?.()}
 function pausePassage(){
  if(!crossing)return
  crossing.paused=!crossing.paused
@@ -606,56 +599,7 @@ function locateLand(){
  greet('找找'+subject+'！','Find the '+english[subject]+'!')
 }
 function startPassage(){
- const {i,air,at,list}=trip,n=list.length
- trip.pace??=0
- const v=board.querySelector('.vista')
- v.classList.add('voyage')
- v.classList.toggle('lookDown',!!trip.down)
- v.insertAdjacentHTML('afterbegin',`<div class="nearPier"></div><div class="wake"></div><div class="approach" style="--x:${i%4*100/3}%;--y:${i>3?100:0}%"></div>
- <div class="flyingClouds">${[0,1,2,3,4].map(j=>`<i style="--h:${[23,3,37,62,51][j]}%;--w:${[16,26,13,25,15][j]}vw">${goodsArt(11)}</i>`).join('')}</div>
- <div class="seaLines">${Array.from({length:17},(_,i)=>`<i style="left:${i*39%100}%;top:${i*73%94}%;width:${2+i%5}%"></i>`).join('')}</div>
- <div class="shipBow"><div></div></div>`)
- const craft=v.querySelector('.rideCraft')
- craft.insertAdjacentHTML('beforeend',`<span class="voyager">${expressionPic(0)}</span>`)
- const dock=ui.querySelector('.travelDock')
- dock.querySelector('[data-act="x-aerial"]')?.remove()
- dock.insertAdjacentHTML('afterbegin',`<button id="viewToggle" data-act="life-view" class="pill">${travelControl()}</button>${air?`<button id="findLand" class="pill gold" data-act="life-above" ${trip.down?'':'hidden'}>${pair('找地標','Find it')}</button>`:''}<button id="pauseWay" class="pill" data-act="life-pause">${pair('停一停','Pause')}</button>`)
- ui.querySelector('.itinerary').insertAdjacentHTML('beforeend','<span class="routeLine"><i></i></span>')
- const line=ui.querySelector('.routeLine i'),port=v.querySelector('.nearPier'),land=v.querySelector('.approach'),clouds=[...v.querySelectorAll('.flyingClouds i')],sight=v.querySelector('.sighting')
- const cx=crossing={paused:false,elapsed:trip.preview||shortMotion?1:0,frame:0,at,last:performance.now()}
- function advance(now){
-  if(cx!==crossing||screen!=='trip'||!v.isConnected)return
-  const dt=clamp(now-cx.last,0,100);cx.last=now
-  const wait=!!modal.firstChild||cx.paused||!visible
-  v.classList.toggle('still',wait)
-  if(!wait)cx.elapsed=Math.min(1,cx.elapsed+dt*n/19000)
-  const t=(at+cx.elapsed)/n,phase=cx.elapsed
-  line.style.width=(100*t)+'%'
-  v.style.setProperty('--progress',t.toFixed(4))
-  v.style.setProperty('--drift',(-t*20)+'vw')
-  port.style.transform='translateX('+(-t*320)+'vw)'
-  const airDown=air&&trip.down
-  land.style.left=airDown?74-28*t+'%':(trip.down?50:95-41*t)+'%'
-  land.style.top=airDown?(69-18*t)+'%':(air?60:44-9*t)+'%'
-  land.style.scale=airDown?.52+.56*t:.16+.86*t**2
-  land.style.opacity=airDown?1:Math.min(1,t*5)
-  craft.style.left=airDown?6+9*t+'%':(-3+Math.min(1,t*5)*14+20*t)+'%'
-  craft.style.top=(air?(airDown?37:57-22*Math.sin(t*Math.PI)):65-9*t)+'%'
-  sight.style.opacity=shortMotion?1:Math.min(1,.38+phase*4)
-  sight.style.translate=shortMotion?'0 0':(9-15*phase)+'vw 0'
-  for(const [j,el] of clouds.entries())el.style.transform='translateX('+(((1.1+j*.31-t*(.65+j*.25)+4.5)%1.5-.3)*100)+'vw)'
-  if(phase>=1){
-   cx.atEnd=true
-   $('pauseWay').hidden=true
-   const go=dock.querySelector('[data-act="x-next"]')
-   if(at===n-1)go.innerHTML=pair('到了！登島','Go ashore')
-   go.classList.add('goNow')
-   return
-  }
-  cx.frame=requestAnimationFrame(advance)
- }
- cx.paint=advance
- advance(performance.now())
+ return Voyage.mount()
 }
 function nextLeg(){
  if(!trip||!crossing)return
@@ -668,7 +612,7 @@ function tickPassage(delta){
  trip.pace+=delta
  if(trip.pace<60000)return
  trip.pace=0
- const b=ui.querySelector('[data-act="x-next"]')
+ const b=$('autoPilot')||ui.querySelector('[data-act="x-next"]')
  b?.classList.add('beaconGo');setTimeout(()=>b?.classList.remove('beaconGo'),6400)
  greet('準備好了就一起往前吧！','Let’s go on when you are ready!')
 }
