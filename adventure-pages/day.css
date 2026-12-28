@@ -1,0 +1,204 @@
+/* The same speech control is used in the field, at home and in shops. */
+.speech32{display:flex;align-items:center;justify-content:flex-start;gap:16px;margin:auto;padding:6px 20px 6px 7px;width:fit-content;max-width:100%;border-radius:40px 26px 26px 40px;background:#fff;box-shadow:0 3px #bcdedf;text-align:left;font-size:clamp(16px,2.5vmin,23px);line-height:1.3;color:#174a60}
+.speech32 button{flex:none;padding:0;border-radius:50%;position:relative;background:#ffebbf;box-shadow:0 0 0 3px #ffc776}
+.speech32 .pair{text-align:left;white-space:normal}
+.speech32 .pair small{color:#397280;font-size:.76em}
+.speech32 button .face,.speech32 button .petArt{display:block;width:clamp(48px,7.6vmin,76px);border-radius:50%}
+.speech32 .ico{position:absolute;bottom:-3px;right:-4px;color:white;background:#166d82;width:24px;height:24px;border-radius:50%;padding:3px}
+#hiText{margin:20px auto}
+#hiText .speech32{font-size:clamp(22px,4vmin,34px)}
+#hiText button .face{width:100px}
+.talking .pill svg,#fieldDock .pill :is(.lifeArt,.specimen,.provision),[data-act=fam-toys] .lifeArt{width:33px;flex:none}
+#fieldDock.opened{max-height:85vh;gap:7px}
+#fieldDock.opened button{min-height:45px;padding:4px 9px;gap:7px;font-size:15px}
+#board .landmark.lit32 .tag{display:grid;position:absolute;left:50%;top:4%;bottom:auto;transform:translate(-50%,-50%) scale(var(--labelScale));transform-origin:center;width:38px;height:38px;border-radius:50%;place-items:center;min-width:0;padding:0;box-shadow:0 0 0 3px #fff7,0 3px 6px #05485840}
+#board .landmark.lit32 .tag.gold{box-shadow:0 0 0 5px #fff9baff,0 0 18px 9px #ffbe37}
+#board .landmark.lit32 .tag.green:after{content:"✓";position:absolute;right:-9px;bottom:-5px;background:#fff;color:#12794c;font-size:17px;width:21px;border-radius:100%}
+#board .landmark.goHere:not(.lit32,.beacon) .tag{display:none}
+.shoes32{position:relative;width:48px;height:40px;flex:none}
+.shoes32 .lifeArt,.shoes32 svg{position:absolute;inset:0;width:35px;transform:rotate(-15deg)}
+.shoes32 .lifeArt:nth-child(2){top:12px;left:9px}
+.shoes32 svg{width:43px;transform:none}
+#outfit .pill{position:relative}
+#careNote{background:#fff7d9;display:flex;align-items:center;gap:10px;pointer-events:auto}
+#careNote .lifeArt{width:38px}
+.want32{outline:4px solid #ffe574;box-shadow:0 0 12px 8px #fff584!important;border-radius:32px}
+#board .islandShop.want32{background:#fffba788}
+.panel.market32{width:min(952px,96vw);padding:0 0 10px;max-height:97%;overflow:auto;--paint:#136e65;--tint:#dff7ed}
+.panel.market32 header{padding:14px 18px 8px;background:var(--paint);color:white}
+.market32 header>.pair small{color:#d9fff6}
+#market32{display:grid;grid-template-columns:23% 1fr;gap:10px;padding:10px 14px 4px}
+.bag32{display:flex;flex-direction:column;justify-content:space-evenly;align-items:center;gap:6px;border-radius:22px;background:#cfe9de;border:2px solid #b6d8ca;padding:8px}
+.bag32>strong,.bag32 .coins,.bag32 button,.shelf32 button b,#market32 nav button,#market32 nav,#diners32,#diners32 button,#cash32,#cash32 strong,#toyShelf32,#play32{display:flex;align-items:center;justify-content:center;gap:7px}
+.bag32 .coins{width:100%;font-size:26px;background:#184f53;color:#ffdf83;box-shadow:inset 0 3px #113a38}
+.bag32>strong{font-size:16px;color:#155557}
+.bag32>strong .lifeArt{width:31px}
+.bag32>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:6px}
+.bag32 button{background:white;border-radius:14px;box-shadow:0 3px #9ec9b6;min-height:clamp(45px,8vh,76px);padding:2px;position:relative;touch-action:none;gap:0;border:2px solid transparent;color:#154360}
+.bag32 button:disabled{opacity:.58;filter:saturate(.5)}
+.bag32 button :is(.lifeArt,.provision,.specimen){width:min(5.7vmin,52px)}
+.bag32 button b{font-size:14px}
+.bag32 button.carried,#roll32.carried,#pickApple.carried,#softBlock.carried{pointer-events:none;z-index:30;position:relative;filter:drop-shadow(0 6px 8px #0004)}
+#market32 main{display:flex;flex-direction:column;justify-content:space-evenly;min-width:0;gap:8px}
+#market32 nav button{padding:3px 20px;border-radius:24px;font-size:16px;background:#f3e2bf;color:#7f5127}
+#market32 nav button[aria-pressed=true]{background:#136e65;color:white}
+#market32 nav button .lifeArt{width:34px}
+.shelf32{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;padding:8px;background:#e3ae73;border-radius:20px}
+.shelf32.toys{grid-template-columns:repeat(2,1fr)}
+.shelf32 button{position:relative;display:flex;align-items:center;justify-content:center;gap:3px;border-radius:16px;background:#fffef7;min-height:clamp(76px,13vh,124px);font-size:16px;box-shadow:0 4px #b57644;border:3px solid transparent;padding:3px 4px 16px;color:#284d56}
+.shelf32 button>:first-child{width:min(8.8vmin,96px)}
+.shelf32 button b{position:absolute;bottom:3px;right:10%;font-size:15px;gap:2px;color:#955517;line-height:1}
+.shelf32 button b .provision{width:22px}
+.shelf32 b .pair{display:flex;gap:4px;align-items:center;font-size:13px}
+#market32 .picked32{border-color:#ff9c14;background:#fff3b8}
+#cash32{min-height:clamp(82px,13vh,112px);border-radius:24px;background:#fae9c9;box-shadow:inset 0 3px #dcb180;padding:16px 6px 3px;color:#985927;font-size:26px}
+#cash32>:is(.lifeArt,.specimen,.provision){width:55px}
+#cash32 .coin32{background:transparent;position:relative;border-radius:50%;padding:0;min-height:45px;opacity:1}
+.coin32 .provision{width:clamp(50px,8.5vh,76px);display:block}
+.coin32.spent{filter:saturate(.45);transform:translateY(10%) scale(.72)}
+.coin32.spent:after{content:"✓";position:absolute;inset:4% 0 0;color:#075744;font-size:38px;text-shadow:0 0 5px white}
+.point32{position:relative;box-shadow:0 0 12px 4px #ffb915!important}
+.point32:after{content:"";position:absolute;top:-22px;left:calc(50% - 16px);width:32px;height:27px;background:#e34b28;clip-path:polygon(28% 0,72% 0,72% 45%,100% 45%,50% 100%,0 45%,28% 45%)}
+#cash32 .pill{font-size:16px}
+#say32{grid-column:1/-1}
+#diners32 button{border:3px solid #bbe3d6;background:#fff;border-radius:24px;padding:4px 12px;gap:9px;min-width:40%;color:#16605a}
+#diners32 button.serve32{border-color:#ffac25;background:#fff9df}
+#diners32 :is(.face,.petArt){width:min(10vmin,90px)}
+.meter32{display:flex;gap:3px;align-items:center}
+.meter32>*:first-child{width:clamp(24px,4.1vh,37px)}
+.meter32 i{width:clamp(13px,2.2vw,24px);height:14px;border-radius:6px;background:#e3e6e5}
+.meter32 .full{background:#ff9c26;box-shadow:inset 0 -3px #0002}
+.meter32.water .full{background:#2faee8}
+#toyShelf32 .pill :is(.lifeArt,.specimen),.toyRoom32 .pill .lifeArt{width:48px}
+#toyShelf32>:is(.lifeArt,.specimen){width:70px}
+#play32{justify-content:space-around;background:linear-gradient(#d4f6ed 63%,#f3d49d 63%);border-radius:25px;height:min(34vh,340px);margin:16px auto}
+#play32 .face,#roll32{width:min(16vw,150px)}
+#play32 button,.floorToy32{background:transparent;touch-action:none}
+#roll32{align-self:flex-end;margin-bottom:3%;z-index:5}
+#roll32 :is(.specimen,.lifeArt){width:90%}
+.floorToy32{position:absolute;bottom:1%;width:12%;z-index:115}
+.floorToy32 .specimen{width:100%}
+@keyframes arrow32{to{translate:0 -7px}}
+@keyframes shelf32{50%{box-shadow:0 0 0 5px #ffca4e}}
+@media(prefers-reduced-motion:no-preference){
+ .point32:after{animation:arrow32 .64s ease-in-out alternate 6}
+ .show32{animation:shelf32 1.6s 2}
+ .show32 [data-good]:first-child:after,.point32:before{content:"";position:absolute;width:43px;height:45px;right:3px;bottom:-11px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Cpath fill='%23ffcf91' stroke='%23a8562a' stroke-width='2' d='M11 33 3 22q-2-7 4-5l6 6-3-16q2-6 5-1l4 13V4q3-6 6 0l-1 15 5-13q5-3 5 2l-5 13 6-7q6-2 5 3l-9 19q-9 10-20-3Z'/%3E%3C/svg%3E");z-index:5;pointer-events:none;opacity:0;animation:demo32 1.3s 4s 2}
+ @keyframes demo32{50%{opacity:1;translate:-6px -9px}}
+}
+@media(max-width:850px){
+ #market32{gap:7px;padding-inline:7px;grid-template-columns:24% 1fr}
+ .bag32{padding:5px}
+ .shelf32 button{font-size:15px}
+ #outfit .shoes32{width:32px;height:32px}
+ .shoes32 .lifeArt,.shoes32 svg{width:24px}
+}
+@media(max-height:700px){
+ #market32 main{gap:5px}
+ .shelf32 button{min-height:72px}
+ #cash32{min-height:76px}
+ .panel.market32 header{padding:8px 18px 4px}
+ .shelf32 button>:first-child{width:52px}
+ #diners32 :is(.face,.petArt){width:52px}
+}
+[hidden]{display:none!important}
+
+/* Self-discovery cards */
+.panel.feel32{background:linear-gradient(#fffbf1,#fcead6);width:min(935px,96vw);padding:14px 22px 17px}
+#invite32,#cards32,#reaction32,#heart32,.feel32 .miniNav,.savedPick .playPet32{display:flex;align-items:center;justify-content:center;gap:12px}
+#invite32{padding:7px 10px;border-radius:38px;background:#fff3d8;width:fit-content;max-width:95%;margin:auto;box-shadow:0 5px 0 #e6ae68;pointer-events:auto}
+#ui>#invite32{position:absolute;z-index:9;top:max(12%,76px);left:50%;transform:translateX(-50%);width:max-content}
+#ui>#invite32.low32{top:auto;bottom:max(13%,95px)}
+#invite32 .speech32{font-size:17px}
+#invite32 .pill{font-size:15px;padding:5px 12px}
+#inviteYes>:first-child,.feel32 .miniNav .pose32,#heart32 svg,.savedPick :is(.flag32,.playPet32,.pose32,.lifeArt,.specimen,.sprite,svg){width:45px;flex:none}
+#heart32 svg,#like32 svg{width:29px;color:#ff8da6}
+#like32[aria-pressed=true] svg{color:#e93661}
+#like32[aria-pressed=true]{background:#ffe0e6;border-color:#fba4b2}
+#cards32{margin:20px auto 6px;min-height:min(31vmin,280px);gap:1.3vw}
+#cards32 [data-card]{width:23%;background:white;color:#205668;border:3px solid #fff;border-radius:24px;padding:7px 5px 12px;display:grid;justify-items:center;gap:8px;box-shadow:0 5px #d9b785,0 8px 20px #97421312;font-size:clamp(16px,2.6vmin,22px)}
+#cards32 [data-card][aria-pressed=true]{border-color:#2ba79b;box-shadow:0 5px #15807a}
+#reaction32:empty{display:none}
+#reaction32{margin:16px auto;padding:6px 15px;background:#fffcf5;border-radius:26px;min-height:96px;width:fit-content}
+.pic32,.try32{display:grid;place-items:center;width:100%;aspect-ratio:1;position:relative}
+.pic32>*:first-child,.try32>*:first-child,.playPet32 .petArt{width:100%}
+.pic32 .noteMark,#inviteYes .noteMark{color:#c76eac}
+.try32{width:100px}
+.pose32,.playPet32,.flag32{position:relative;display:inline-block;aspect-ratio:1;flex:none}
+.pose32{background:#fff url("feeling0.webp") 0 0/400% 400% no-repeat;border-radius:20%}
+.pose32.girl1{background-image:url("feeling1.webp")}
+.playPet32 .lifeArt,.playPet32 i{position:absolute;bottom:0;right:1%;width:35%;aspect-ratio:1}
+.playPet32 i{background:repeating-linear-gradient(53deg,#eb7187 0 3px,#ffb3c7 4px 6px);border-radius:50%;box-shadow:inset -4px -4px 5px #98375a5e}
+.playPet32.p7:after{position:absolute;content:"";inset:68% 0% 0%;border:4px solid #36bfe9;border-radius:50%;box-shadow:0 4px #c3eaff;z-index:-1}
+.flag32 i{position:absolute;left:17%;top:12%;width:76%;height:55%;clip-path:polygon(0 0,100% 0,80% 50%,100% 100%,0 100%);box-shadow:inset 0 -8px 15px #0002}
+.flag32:before{position:absolute;content:"";top:6%;bottom:3%;left:13%;width:6%;border-radius:22px;background:#96633c}
+.lens32{width:23px;height:23px;border-radius:50%;border:4px solid #387387;background:#e0faff;position:relative;margin-right:7px}
+.lens32:after{content:"";position:absolute;bottom:-9px;right:-8px;height:13px;width:6px;border-radius:7px;transform:rotate(-40deg);background:#387387}
+#cards32>:is(.pose32,.lifeArt,.face),.act32 .pose32,#wind32 .pose32,.inhale32 .pose32{width:min(27vmin,245px)}
+#cards32>.face{background-color:white;border-radius:50%}
+#softMat,#wind32,#softBlock{border:0;background:none;position:relative;touch-action:none;padding:0}
+#softBlock{width:min(16vw,130px)}
+#softMat{width:min(28vw,239px);aspect-ratio:1}
+#softMat i{position:absolute;inset:58% 0 8%;background:#76ded6;border-radius:100%;box-shadow:0 15px #389a9f,inset 0 6px 11px #e1fcff;outline:4px dashed #399c98;outline-offset:5px}
+#softMat #softBlock{position:relative;pointer-events:none}
+#wind32 i{position:absolute;width:28%;aspect-ratio:1;top:18%;left:64%;background:conic-gradient(#fc6c54 0 25%,#ffc72e 25% 50%,#72cf70 50% 75%,#45c5f1 75%);clip-path:polygon(0 0,50% 0,50% 50%,100% 0,100% 50%,50% 50%,100% 100%,50% 100%,50% 50%,0 100%,0 50%,50% 50%)}
+#wind32:disabled{opacity:1}
+.blocks32 .lifeArt{width:50px;transform:rotate(15deg)}
+.tuneRow .pose32{width:56px}
+@media(prefers-reduced-motion:no-preference){
+ #wind32 i{animation:spin32 2.8s 2.4s ease-out}
+ #wind32.blow32 i{animation:blow32 3s ease-out}
+ @keyframes spin32{to{rotate:720deg}}
+ @keyframes blow32{to{rotate:1440deg}}
+ .inhale32{animation:breath32 2.4s ease-in-out}
+ @keyframes breath32{50%{scale:1.16}}
+ .try32,.act32{animation:play32 .52s alternate 4}
+ .try0-1 .lifeArt,.try0-0 i,.try2-2{animation:roll32 1.2s alternate 2}
+ @keyframes play32{to{translate:0 -10px;rotate:6deg}}
+ @keyframes roll32{to{translate:-40px;rotate:-140deg}}
+ #softBlock{animation:lower32 3s 2s}
+ @keyframes lower32{70%{translate:12vw 2vh}}
+ .blocks32 .lifeArt:last-child{animation:fall32 1.5s}
+ @keyframes fall32{from{translate:-50px -42px;rotate:-15deg}}
+}
+/* Windmill orchard */
+.panel.apple32,.panel.appleTrace{width:min(940px,96vw);padding:14px 20px 20px;background:#fff9e9}
+.apple32 header{margin-bottom:13px}
+.lawn32,.appleTrace .desk{background:linear-gradient(166deg,#e3f6ef 0%,#fff6c9 62%,#cdeaa2 62.3%,#acd581);border-radius:32px}
+.lawn32,#answer32,.basket32>span,.final32>div:last-child,.label32,.word32,#answer32 button,.tree32,#pickApple{display:flex;align-items:center;justify-content:center}
+.lawn32{gap:10%;margin:17px auto;min-height:min(36vh,360px);padding:15px}
+.basket32,.tree32{position:relative;width:min(29vmin,260px);aspect-ratio:1;flex:none}
+.basket32>span{position:absolute;inset:13% 2% 33%;gap:0}
+.basket32>span>*,#pickApple{width:48%;position:relative}
+.basket32 button,#pickApple{padding:0;background:none;touch-action:none}
+.basket32 .counted:before{content:attr(data-count);position:absolute;top:0;left:0;display:grid;place-items:center;color:white;background:#097574;width:35px;height:35px;border-radius:50%;font-size:22px}
+#pickApple{position:absolute;inset:13% 0 auto 35%;filter:drop-shadow(0 4px 3px #673d2340)}
+#pickApple svg{position:absolute;width:52%;height:auto;bottom:-12%;right:-8%}
+#answer32{gap:15px}
+#answer32>button[data-amount]{width:30%;min-height:105px;background:#fff;border:3px solid #b5d6ce;border-radius:24px;box-shadow:0 5px #63b1a2;padding:3px}
+#answer32 .lifeArt{width:33%}
+#answer32 b,.label32 b,.final32 b{font-size:clamp(20px,3.8vmin,34px);color:#145b62;white-space:nowrap}
+.label32,.final32>div:last-child{flex-direction:column;gap:10px}
+.label32 .basket32{width:min(18vw,178px)}
+.appleTrace .desk{grid-template-columns:24% 49% 27%;padding:12px 8px;margin:12px 0;gap:0}
+.appleTrace .kidBadge{display:grid;justify-items:center;gap:7px;font-size:18px;padding:0 7px;white-space:normal}
+.appleTrace #copybook{width:min(43vw,49vh);background:#fffdf8;border-radius:24px;touch-action:none}
+.appleTrace .miniNav .pill{font-size:16px;padding:4px 12px}
+#repeat32{background:#fff4df;border-radius:50%;padding:4px}
+.glyph0 .basket32>span>*:last-child{opacity:.31}
+.word32{font:700 clamp(34px,5.7vmin,52px)/1 Arial;color:#194b58;background:#fff;border-radius:16px;padding:6px 8px 12px}
+.word32 svg{width:.64em;height:.61em;margin-top:.13em;color:#cd4d2c}
+.glyph8:not(.written) .word32 svg{background:#fff0a5}
+.final32>div:last-child{border-radius:15px;background:#fffdf5;box-shadow:0 6px #dfad62;transform:rotate(-6deg);padding:12px;margin-left:-16%;position:relative;margin-top:14%}
+#cardDone .lifeArt{width:54px}
+@media(prefers-reduced-motion:no-preference){
+ #pickApple svg{animation:arrow32 .7s 6 alternate}
+ .written .word32 svg{animation:return32 .6s ease-out}
+ @keyframes return32{from{translate:23vw -13vh;scale:3}}
+}
+@media(max-width:800px){
+ .appleTrace .kidBadge{font-size:15px}
+ #cards32 [data-card]{font-size:16px}
+ .feel32 .miniNav .pill{font-size:15px;padding:3px 10px}
+ #invite32{gap:5px}
+}
