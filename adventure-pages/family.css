@@ -49,6 +49,7 @@ body.fiveLeft #game{top:54px}
 .sisterTrip b{left:0}
 .inStore{width:58px;margin-right:4%}
 .inStore b{font-size:12px;top:80%;bottom:auto}
+.homeView header [data-act="switch"][hidden]{display:none}
 .inHouse{position:absolute;width:15%;left:30%;bottom:18%;z-index:4}
 .talking .pairFriends{display:flex;align-items:center;justify-content:center;gap:22px}
 .talking .face{width:clamp(80px,13vh,132px)}
@@ -119,11 +120,10 @@ body.fiveLeft #game{top:54px}
 }
 /* Touch navigation */
 .safetyDeck{display:flex;align-items:center;justify-content:center;border-radius:25px;height:min(40vh,350px);background-position:center 72%;gap:7%;margin-bottom:12px}
-#tryVest{position:relative;width:min(48%,37vh)}
-#tryVest>svg{position:absolute;top:43%;left:34%;width:31%}
-#tryVest b{position:absolute;top:26%;right:0;background:#078364;color:white;padding:10px 15px;border:3px solid white;border-radius:50%}
-#vest{width:24%;touch-action:none;background:#fff9e6cc;border-radius:28%;padding:10px}
-#vest svg{width:100%;filter:drop-shadow(0 4px 2px #0b517a55);pointer-events:none}
+.safetyDeck>.specimen,.safetyDeck>.sprite{width:min(33vh,55%);filter:drop-shadow(0 6px 4px #0b517a55)}
+.safetyDeck.sceneSea{background-position:center bottom}
+#equipLine{display:flex;align-items:center;justify-content:center;gap:12px}
+#equipLine svg{width:54px;flex:none}
 .helming .waterCanvas,#helm{position:absolute;inset:0;width:100%;height:100%}
 .helming #helm{touch-action:none;z-index:2;scale:1}
 .helming .toPort.approach{top:28%;left:82%;width:min(30vw,33vh);scale:var(--scale);pointer-events:auto;z-index:3;border-radius:50%}

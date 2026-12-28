@@ -380,6 +380,7 @@ function collectionShelf(){
  return `<div class="collection">${storeMark()}${p.opened.length?songButton():goodsArt(9)+pair('尋找音樂寶箱','Find a music chest')}<span>${goodsArt(10)}${p.pages.join(' · ')||'—'}</span></div>`
 }
 function leaveOverlay(){
+ if(modal.querySelector('.discovery'))Discovery.stop()
  Family.leave()
  if(pearlSource||playTicket)stopPearl()
  traceRun++

@@ -17,6 +17,8 @@ function record(zone,extra={}){
 function stash(){keep=true}
 function leave(){
  if(!keep&&player&&remaining()&&modal.querySelector('.storeFront,.homeView')){
+   // Closing the counter leaves the visitor at the shop until her next walk.
+   if(screen==='land'&&modal.querySelector('.storeFront'))return
    if(screen==='land')record('isle',{island,x:feet[0],y:feet[1]})
    else if(screen==='trip'&&trip)record(trip.air?'air':'sea',{island:trip.i})
    else record('pier')
@@ -62,7 +64,7 @@ function map(){
 function shop(){
  record('shop',{island})
  const p=status(),hdr=modal.querySelector('.storeFront header')
- hdr.lastElementChild.insertAdjacentHTML('beforebegin',(p.zone==='shop'&&p.island===island?visitor('inStore'):'')+btn('switch',pair('換人','Switch'),'pill'))
+ if(p.zone==='shop'&&p.island===island)hdr.lastElementChild.insertAdjacentHTML('beforebegin',visitor('inStore'))
 }
 function arrive(){
  const p=status()
@@ -238,6 +240,8 @@ function dragPiece(b,v,i){
 }
 function drawTray(){
  const t=$('housing'),p=own(),pieces=p.pieces
+ const switching=modal.querySelector('.homeView header [data-act="switch"]')
+ switching.hidden=tab==='buy'||tab==='check'
  const buttons=(a)=>a.map(([key,z,en])=>btn('fam-'+key,pair(z,en),'pill')).join('')
  const display=(type,label,act)=>{const [zh,en,price,,pic]=goods[type];return btn('fam-'+act,art(pic)+'<span>'+pair(zh,en)+'<b>'+label+'</b></span>','wares')}
  t.className=tab?'drawer':''

@@ -111,7 +111,7 @@ function gate(){
  <div class="pinDots" aria-label="密碼 / Passcode">${'<i></i>'.repeat(6)}</div>
  <div class="pad">${[1,2,3,4,5,6,7,8,9].map(n=>btn('pin'+n,n,'key')).join('')}
  ${btn('clear',pair('清除','Clear'),'key textKey')}${btn('pin0',0,'key')}${btn('erase','⌫','key textKey','刪除一位 / Delete')}</div>
- <div id="pinError" role="status"></div><div id="edition">姊妹探險家 3.0 · Sisters at Sea</div></div></div>`
+ <div id="pinError" role="status"></div><div id="edition">姊妹探險家 3.1 · Sisters at Sea</div></div></div>`
 }
 function inputCode(key){
  if(!locked)return
@@ -303,7 +303,7 @@ function syncBeds(){
  const env=screen==='trip'?(trip?.air?'wind':'surf'):screen==='land'?['grove','grove','surf','wind','wind','grove'][island]:'surf'
  const off=locked||!visible||player?.sound===false||(player&&!remaining())
  const quiet=!!modal.firstChild&&!modal.querySelector('.mixPanel,.roaming:not(.lab)')
- const hush=off||speakingNow||!!lesson||!!pearlSource
+ const hush=off||speakingNow||!!lesson||!!pearlSource||!!modal.querySelector('.discovery')
  soundtrack('music',off?null:scene,hush||(quiet&&prefs().quiet)?0:volumeOf('music')*(quiet ? .28 : .72))
  soundtrack('ambient',off||screen==='intro'?null:env,hush||quiet?0:volumeOf('ambient')*.54)
 }
@@ -366,6 +366,7 @@ function clearSoundScene(){
 }
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){
+  if(modal.querySelector('.discovery'))Discovery.stop()
   if(lesson)pauseListening()
   stopVoice();stopClips()
   audio?.suspend().catch(()=>{})
@@ -769,6 +770,7 @@ function drawLand(){
  addFieldTools()
  mountIsland()
  Family.arrive()
+ Discovery.dock()
  if(island===0&&!petSet())greet('先去寵物小屋領取旅伴','Visit the Pet Cottage to choose a friend')
  frameIsland()
 }
@@ -967,6 +969,7 @@ function onward(){
 function journal(){
  panel(`<header>${kids[who]} · 冒險手記 / Journal${closeBtn()}</header>
  ${collectionShelf()}
+ ${Discovery.summary()}
  <div class="stat"><span>⭐ ${player.done.length} / 180</span><span>答對 / Correct ${player.solved}</span><span>發現 / Finds ${player.trips}</span></div>
  <div class="islandList">${destinations.map((name,i)=>`<div>${name} / ${english[name]}<b>★ ${countOn(i)}/30</b></div>`).join('')}</div>
  <div class="book">${finds.map(([n,p],i)=>`<div><b>${player.log[i]?p:'？'}</b>${player.log[i]?bi(n)+' × '+player.log[i]:bi('尚未發現')}</div>`).join('')}</div>
@@ -1143,6 +1146,7 @@ function geometry(k){
   card('compose','把兩片合起來是什麼形狀？','Which shape do the pieces make?',svg(`<g fill="#279ed6">${l}</g>`)+'＋'+svg(`<g fill="#ffac35">${r}</g>`),options(joined),'把兩條直邊貼在一起。','Join the straight edges.')
  ]
 }
+const originalYaw=-.55,originalPitch=.55
 function spatial(k){
  const [a,b,c,d,e]=motifs[k]
  const forms=['00 10 01','00 10 11','00 10 20 11','00 01 11 12','00 10 20 01 02']
@@ -1152,7 +1156,7 @@ function spatial(k){
   const front=['00 10 01','00 10 11','00 10 20 11','00 10 01 11','00 10 20 01 02']
   const get=i=>top?flat(i,true):front[i].split(' ').map(([x,y])=>[+x,+y,0])
   const cubes=get(k), pitch=top?Math.PI/2:0
-  return card(top?'top':'front',top?'從正上面看，是哪一張？':'從正前面看，是哪一張？',top?'Which is the top view?':'Which is the front view?',model(cubes,-.55,.55),[cubes,get((k+1)%5)].map(x=>model(x,0,pitch)),'拖動積木，或按黃色按鈕。','Drag the blocks or tap the yellow button.',{cubes,top})
+  return card(top?'top':'front',top?'從正上面看，是哪一張？':'從正前面看，是哪一張？',top?'Which is the top view?':'Which is the front view?',model(cubes,originalYaw,originalPitch),[cubes,get((k+1)%5)].map(x=>model(x,0,pitch)),'轉一轉，再點原圖比一比。','Rotate, then tap Original to compare.',{cubes,top})
  }
  const stacks=[[2,1],[1,2,1],[2,2,1],[3,1,2],[2,3,2]][k]
  const cubes=stacks.flatMap((h,x)=>Array.from({length:h},(_,y)=>[x,y,0]))
@@ -1163,7 +1167,7 @@ function spatial(k){
  after[pos]=e
  const memory=[a,c,b,d,e].slice(0,2+Math.floor(k/2))
  return [view(true),view(false),
-  card('blocks','一共有幾塊積木？','How many blocks in all?',model(cubes,-.55,.55),[total,total-1,total+1],'轉一轉看後面，也可以分層數。','Turn to see behind, or count layer by layer.',{cubes,top:false}),
+  card('blocks','一共有幾塊積木？','How many blocks in all?',model(cubes,originalYaw,originalPitch),[total,total-1,total+1],'從下面一層開始數，再點原圖看看。','Count from the bottom layer, then tap Original.',{cubes,top:false}),
   card('difference','下面哪個圖案換了？','Which picture is new in the bottom row?',rows(before.join(' '),after.join(' ')),[e,...after.filter(x=>x!==e).slice(0,2)],'從左往右，一對一對看。','Compare each pair from the left.'),
   card('memory','記住順序，再按準備好了。','Remember the order, then tap Ready.',memory.join('　'),[memory.at(-1),memory[0],memory.length>2?memory[1]:e],'可以再看一次。','Take another look.',{memory:true})
  ]
@@ -2424,7 +2428,7 @@ function ask(i,slot){
  const section=bank[island][i]
  if(slot==null)slot=section.findIndex((_,s)=>!player.done.includes(taskId(island,i,s)))
  if(slot<0)slot=0
- const q=question={...section[slot],i,slot,id:taskId(island,i,slot),locked:false,tries:0,at:0,yaw:-.55,pitch:.55}
+ const q=question={...section[slot],i,slot,id:taskId(island,i,slot),locked:false,tries:0,at:0}
  const buttons=section.map((_,s)=>btn('slot'+s,s+1,`dot ${player.done.includes(taskId(island,i,s))?'earned':''} ${s===slot?'current':''}`,`第 ${s+1} 題 / Question ${s+1}`)).join('')
  const options=q.answers.slice(),correct=options.shift()
  q.answer=Math.floor(Math.random()*(options.length+1))
@@ -2446,7 +2450,7 @@ function ask(i,slot){
   maze()
  }else{
   const visual=q.cubes?`<div id="model">${q.visual}</div>`:q.kind==='mirror'?mirrorMarkup(q):q.visual
-  const controls=q.cubes?`<div class="row turn">${btn('turn','轉一轉','pill')}${q.kind==='blocks'?btn('layers',pair('分層看','Layers'),'pill gold'):btn('view',q.top?'從上面看':'從前面看','pill gold')}</div>`:''
+  const controls=q.cubes?cubeControls(q):''
   const memory=q.memory?btn('ready',pair('準備好了','Ready'),'action green'):''
   panel(head+`<div class="demo ${q.kind}" id="visual">${visual}</div>${controls}${memory}
   <div class="choices" ${q.memory?'hidden':''}>${options.map((item,j)=>btn('ans'+j,item,'option',`選項 ${j+1} / Choice ${j+1}`)).join('')}</div>${hint}`)
@@ -2463,26 +2467,73 @@ function recall(q){
  modal.querySelector('.choices').hidden=false
  speak('最後一個是什麼？','Which picture was last?')
 }
-function layers(q,button){
- q.separate=!q.separate
- button.innerHTML=q.separate?pair('合起來','Join'):pair('分層看','Layers')
- turn(q,-.55,.55)
+function cubeControls(q){
+ const rotate='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M26 13a11 11 0 1 0-1 9" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path fill="currentColor" d="M17 12l13-5-2 12z"/></svg>'
+ const stack='<svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#168772" d="M1 21l15-8 15 8-15 9z"/><path fill="#4baeff" stroke="#fff" stroke-width="1.7" d="M1 11l15-8 15 8-15 9z"/></svg>'
+ const viewIcon=`<svg viewBox="0 0 36 36" aria-hidden="true">
+  <g stroke="#fff" stroke-width="1.4" stroke-linejoin="round">
+   <path d="M3 16l9-6h21l-9 6Z" fill="${q.top?'#0085bf':'#b9dcdd'}"/>
+   <path d="M3 16h21v18H3Z" fill="${q.top?'#8cbcc4':'#0085bf'}"/>
+   <path d="M24 16l9-6v18l-9 6Z" fill="#417589"/>
+  </g><path fill="#64351d" stroke="#fff" stroke-linejoin="round" d="${q.top?'M15 0h6v6h5l-8 8-8-8h5Z':'M8 36h7v-6h5l-9-9-8 9h5Z'}"/></svg>`
+ const back=btn('original','<span aria-hidden="true">'+q.visual+'</span>'+pair('原圖','Original'),'pill')
+ const spin=btn('turn',rotate+bi('轉一轉'),'pill')
+ const target=q.kind==='blocks'?btn('layers',stack+pair('分層看','Layers'),'pill gold'):
+   btn('view',viewIcon+bi(q.top?'從上面看':'從前面看'),'pill gold')
+ return `<div class="row turn" role="group" aria-label="積木視角 / Block views">${back}${spin}${target}</div>`
 }
-function turn(q,y,p){
- q.pitch=clamp(p,0,Math.PI/2);q.yaw=y
- const parts=q.separate?q.cubes.map(([x,y,z])=>[x,y*1.7,z]):q.cubes
- $('model').innerHTML=model(parts,q.yaw,q.pitch)
+// The quiz and its answer order stay intact while the camera moves.
+function renderCubes(q,yaw,pitch,gap){
+ const el=$('model')
+ if(!el||question!==q)return
+ const parts=gap?q.cubes.map(([x,y,z])=>[x,y*(1+gap),z]):q.cubes
+ el.innerHTML=model(parts,yaw,pitch)
+ q.pose={yaw,pitch,gap}
+}
+function cubePose(q,yaw,pitch,separate=false,animate=true){
+ cancelAnimationFrame(q.spinFrame)
+ const start=q.pose
+ const cycle=Math.PI*2
+ yaw-=Math.round((yaw-originalYaw)/cycle)*cycle
+ if(Math.abs(yaw-originalYaw)<1e-7)yaw=originalYaw
+ pitch=separate?clamp(pitch,.50,.88):clamp(pitch,0,Math.PI/2)
+ // The supporting top face projects with sin(pitch) and the gap with cos(pitch).
+ // Reveal part of that face without breaking the overlap during a drag.
+ const gap=separate ? .58*Math.tan(pitch) : 0
+ const flat=q.top?Math.PI/2:0
+ q.yaw=yaw;q.pitch=pitch;q.separate=separate
+ const original=yaw===originalYaw&&pitch===originalPitch&&!separate
+ const view=modal.querySelector('[data-act="view"]'),layers=modal.querySelector('[data-act="layers"]')
+ modal.querySelector('[data-act="original"]').setAttribute('aria-pressed',original)
+ if(view)view.setAttribute('aria-pressed',Math.abs(Math.sin(yaw/2))<1e-7&&pitch===flat)
+ if(layers&&layers.getAttribute('aria-pressed')!==String(separate)){
+  layers.setAttribute('aria-pressed',separate)
+  layers.querySelector('.pair').outerHTML=separate?pair('合起來','Join'):pair('分層看','Layers')
+ }
+ const finish=()=>renderCubes(q,yaw,pitch,gap)
+ if(!animate||shortMotion||!start)return finish()
+ const delta=Math.atan2(Math.sin(yaw-start.yaw),Math.cos(yaw-start.yaw))
+ const begin=performance.now()
+ function move(now){
+  if(question!==q||q.locked)return
+  const t=clamp((now-begin)/300,0,1),u=t*t*(3-2*t)
+  if(t===1)return finish()
+  renderCubes(q,start.yaw+delta*u,start.pitch+(pitch-start.pitch)*u,start.gap+(gap-start.gap)*u)
+  q.spinFrame=requestAnimationFrame(move)
+ }
+ q.spinFrame=requestAnimationFrame(move)
 }
 function enableTurn(q){
  const el=$('model')
+ cubePose(q,originalYaw,originalPitch,false,false)
  let prev
- el.onpointerdown=e=>{prev=e;el.setPointerCapture(e.pointerId)}
+ el.onpointerdown=e=>{if(!e.isPrimary||q.locked)return;prev=e;el.setPointerCapture(e.pointerId)}
  el.onpointermove=e=>{
-  if(!prev||q.locked)return
-  turn(q,q.yaw+(e.clientX-prev.clientX)/76,q.pitch+(e.clientY-prev.clientY)/75)
+  if(!prev||prev.pointerId!==e.pointerId||q.locked)return
+  cubePose(q,q.pose.yaw+(e.clientX-prev.clientX)/76,q.pose.pitch+(e.clientY-prev.clientY)/75,q.separate,false)
   prev=e
  }
- el.onpointerup=el.onpointercancel=()=>prev=null
+ el.onlostpointercapture=el.onpointerup=el.onpointercancel=e=>{if(prev?.pointerId===e.pointerId)prev=null}
 }
 function maze(){
  const q=question
@@ -2543,6 +2594,7 @@ function dispatch(act,button){
  if(act==='reset'){reset();return}
  if(!remaining())return
  if(act.startsWith('fam-')){if(!moving)Family.action(act.slice(4));return}
+ if(act.startsWith('find-')){if(!moving)Discovery.action(act.slice(5));return}
  if(act.startsWith('life-')){if(!moving)lifeAction(act.slice(5),button);return}
  if(act.startsWith('x-')){if(!moving)exploreAction(act.slice(2),button);return}
  if(moving&&act!=='map'&&act!=='audio'&&act!=='switch')return
@@ -2579,9 +2631,13 @@ function dispatch(act,button){
   case 'read':
    if(!player.sound||!prefs().voice){player.sound=true;prefs().voice||=80;refreshHud();save()}
    speak(q.zh,q.en);break
-  case 'turn':turn(q,q.yaw+Math.PI/2,.55);break
-  case 'layers':layers(q,button);break
-  case 'view':turn(q,0,q.top?Math.PI/2:0);break
+  case 'original':cubePose(q,originalYaw,originalPitch);break
+  case 'turn':cubePose(q,q.yaw+Math.PI/2,originalPitch,q.separate);break
+  case 'layers':cubePose(q,q.yaw,q.pitch,!q.separate);break
+  case 'view':
+   if(button.getAttribute('aria-pressed')==='true')cubePose(q,originalYaw,originalPitch)
+   else cubePose(q,0,q.top?Math.PI/2:0)
+   break
   case 'cottage':visit(6);break
   case 'leavePet':adopt(null);resetView();break
   case 'back':close();resetView();break

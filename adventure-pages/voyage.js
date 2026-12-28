@@ -1,30 +1,14 @@
 'use strict'
 const Voyage=(()=>{
-// Safety is rehearsed on shore, without points or a time penalty.
+// A single on-shore reminder before departure.
 const vest=air=>`<svg viewBox="0 0 120 120" aria-hidden="true">${air?'<rect x="4" y="20" rx="15" width="112" height="80" fill="#174d64"/><path d="M20 24L95 98M100 24L20 98" stroke="#f7cc65" stroke-width="14"/>':'<path d="M8 38L27 8L47 10Q60 53 73 10L93 8L112 38L100 53L109 104Q63 118 11 104L20 53Z" fill="#ff7f29" stroke="#a33b21" stroke-width="4"/><path d="M31 24L42 49M89 24L78 49" stroke="#fff7bd" stroke-width="12"/><path d="M60 38V109" stroke="#ad4521" stroke-width="5"/>'}<path d="M13 72H107" stroke="#253f59" stroke-width="12"/><rect x="46" y="60" width="28" height="23" rx="5" fill="#ffda75" stroke="#65402d" stroke-width="4"/></svg>`
 function boarding(i,air){
- const steps=air?[['繫好安全帶','Put on your seat belt.'],['按下搭扣','Click the buckle.'],['請大人檢查，準備起飛！','Ask a grown-up to check. Ready to fly!']]:[['把救生衣穿上','Put on your lifejacket.'],['扣好救生衣','Fasten your lifejacket.'],['請船長檢查，準備上船！','Ask the captain to check before boarding.']]
- naturePanel(pair(destinations[i],english[destinations[i]]),`<h2 id="equipLine"></h2><div class="safetyDeck ${air?'sceneAir':'sceneSea'}"><button id="tryVest" aria-label="${kids[who]}">${sprite(who)}</button><button id="vest" aria-label="${steps[0][0]}">${vest(air)}</button></div><button id="equip" class="action green"></button>`,'boarding')
- let step=0
- const equip=$('equip'),item=$('vest'),model=$('tryVest')
- function render(){
-  const words=steps[step]
-  $('equipLine').innerHTML=pair(...words);speak(...words)
-  equip.innerHTML=pair(...[['穿戴','Put on'],['扣好','Buckle up'],['檢查並出發','Check and go']][step])
-  if(step){model.classList.add('dressed');model.insertAdjacentHTML('beforeend',step===1?vest(air):'<b>✓</b>');item.hidden=true}
- }
- const advance=()=>{if(!equip.isConnected||!remaining())return;ping(true);if(step===2){depart(i,air);return}step++;render()}
- render()
- equip.onclick=model.onclick=advance
- item.onpointerdown=e=>{if(!e.isPrimary)return;item.setPointerCapture(e.pointerId);const x=e.clientX,y=e.clientY
- item.onpointermove=f=>{item.style.translate=(f.clientX-x)+'px '+(f.clientY-y)+'px'}
- item.onpointercancel=()=>{item.style.translate='';item.onpointermove=null}
- item.onpointerup=f=>{
-  item.onpointercancel()
-  const r=model.getBoundingClientRect()
-  if(Math.hypot(f.clientX-x,f.clientY-y)<12||f.clientX>=r.left&&f.clientX<=r.right&&f.clientY>=r.top&&f.clientY<=r.bottom)advance()
- }}
- item.onclick=e=>{if(!e.detail&&!step)advance()}
+ const words=air?['搭飛船記得繫好安全帶。','Fasten your seat belt before you fly.']:['搭船記得穿好救生衣。','Put on your life jacket before boarding.']
+ naturePanel(pair(destinations[i],english[destinations[i]]),`<div class="safetyDeck ${air?'sceneAir':'sceneSea'}">${air?iconArt('ship'):sprite(2)}</div>
+ <h2 id="equipLine">${vest(air)}${pair(...words)}</h2>
+ <button id="equip" class="action green">${air?pair('起飛','Take off'):pair('出航','Set sail')} <span aria-hidden="true">➜</span></button>`,'boarding')
+ speak(...words)
+ $('equip').onclick=()=>{if(remaining())depart(i,air)}
 }
 function approach(){crossing?.sailTo?.('spot')}
 function mount(){
