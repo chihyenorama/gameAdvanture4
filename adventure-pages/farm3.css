@@ -1,0 +1,65 @@
+/* Meadow Farm */
+#quickTest .ticket34,.ticket34{gap:6px;background:linear-gradient(#96cd47,#3f9d37);--depth:#276526}
+.ticket34>:first-child{width:44px;height:42px;display:block;min-width:0}
+#field3door{position:absolute;right:15px;top:calc(var(--safe) + 67px);z-index:2}
+#field3door button{font-size:15px;min-height:47px;padding:0 12px}
+#field3door .specimen{width:37px;height:37px}
+#board.meadow34{width:100%;height:100%;mask:none;-webkit-mask:none;overflow:hidden;background:linear-gradient(#6ad1f6,#a8f1ed 67%,#a2d861)}
+#board.meadow34.bench34{background:radial-gradient(ellipse at 50% 95%,#b9e596 15%,#8cd5b8 27%,transparent 28%),linear-gradient(155deg,#4bbced,#b5f8ef 57%,#8cd8eb)}
+.meadow34 canvas{inset:0;width:100%;height:100%;touch-action:none}
+#farmTools [hidden],.meadow34 [hidden]{display:none!important}
+#wait34{inset:0;display:flex;align-items:center;justify-content:center;gap:12px}
+#wait34 svg{width:70px}
+#farmBadge,#farmMoney,#hint34,#tools34,#menu34,#speech34{position:absolute;display:flex;align-items:center;justify-content:center;gap:7px}
+#farmBadge,#farmMoney{top:calc(var(--safe) + 64px);background:#164d43e3;padding:6px 11px;font-size:15px;color:white;border:2px solid #ffffffe0;box-shadow:0 3px 8px #142a3b26;border-radius:40px;pointer-events:none}
+#farmBadge{left:16px}
+#farmBadge b{color:#77440c;border-radius:8px;padding:3px 6px;background:#ffda7a}
+#farmBadge svg{width:32px}
+#farmMoney{right:16px}
+#farmMoney .coins,.till34{display:flex;gap:5px;align-items:center;font-size:18px;color:white;box-shadow:none;border:none;background:none;padding:0}
+#farmMoney .provision,.till34 svg{width:32px;height:32px}
+#speech34,#menu34,#tools34,#hint34{left:50%;transform:translateX(-50%);width:max-content;max-width:97%}
+#speech34{top:calc(var(--safe) + 64px);max-width:calc(100% - 318px);z-index:2}
+#speech34 .speech32{font-size:18px;max-width:min(64vw,650px);padding:4px 20px 4px 6px}
+#speech34 .face{width:51px}
+#hint34{bottom:calc(var(--low) + 91px)}
+#menu34{bottom:calc(var(--low) + 95px)}
+#tools34{bottom:var(--low)}
+#tools34 [data-f=sow],#tools34 [data-f=water],#tools34 [data-f=hay]{touch-action:none;cursor:grab}
+#farmTools #tools34 .shoal34{width:clamp(39px,7vw,62px);height:43px;display:grid;grid-template-columns:repeat(2,1fr);align-content:center;justify-items:center}
+.shoal34 svg{width:23px;height:21px}
+#drag34{position:fixed;width:75px;height:75px;z-index:11;pointer-events:none;transform:translate(-50%,-80%) rotate(-12deg);filter:drop-shadow(1px 3px 2px #5c3b2877)}
+#prize34{position:absolute;top:calc(var(--safe) + 119px);right:14px;pointer-events:none}
+#prize34 .reward{font-size:15px;margin:0;padding:5px 10px;gap:5px}
+#prize34 .provision,#prize34 .ico{width:22px;height:22px}
+@media(max-width:720px){#prize34 .reward{font-size:12px;padding:4px}#prize34{right:6px}}
+#tools34,#stock34{padding:9px 12px 11px;border-radius:41px;background:#103a3c9e;border:1px solid #ffffff94;backdrop-filter:blur(8px)}
+#stock34{display:flex;gap:8px}
+#farmTools button.pill{min-height:56px;position:relative;gap:6px;padding:4px 13px;font-size:16px;line-height:1.14;white-space:nowrap}
+#farmTools .pill>:first-child{width:39px;height:39px;display:block;flex:none;pointer-events:none}
+#farmTools .farmMark,#yield34{display:grid;place-items:center;border-radius:50px;height:25px;min-width:25px;background:#157256;color:white;text-shadow:none;font-size:15px}
+.spot34{transform:translate(-50%,-50%);width:clamp(49px,6.9vmin,67px);aspect-ratio:1;border-radius:50%;background:#fff9e8;border:3px solid white;box-shadow:0 3px 0 #c38138,0 5px 12px #6337115e;display:grid;place-items:center}
+.spot34:after{content:'';position:absolute;bottom:-10px;border:7px solid transparent;border-top:8px solid #fff9e8;border-bottom:none}
+.spot34>:first-child{width:83%;height:83%;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+ .spot34{animation:shine34 7s ease-in-out infinite}
+ @keyframes shine34{5%{scale:1.105;box-shadow:0 0 0 8px #fff5bdab,0 0 20px #fedd64}11%{scale:1}}
+}
+@media(max-width:900px){
+ #farmTools button.pill{padding:3px 9px;font-size:14px}
+ #farmTools .pill>:first-child{width:34px;height:34px}
+ #speech34 .speech32{font-size:16px}
+ #speech34{max-width:calc(100% - 249px)}
+ #tools34{gap:6px}
+ #quickTest .ticket34 .specimen{width:36px;height:36px}
+}
+@media(max-width:710px){
+ #farmTools button.pill{padding:3px 7px;flex-direction:column;gap:2px;font-size:12px;border-radius:21px}
+ #tools34{padding:6px;gap:3px}
+ #farmTools .pill small{font-size:9px}
+ #farmTools #yield34{position:absolute;top:0;right:-4px}
+ #farmTools:not([data-view=map]) #farmMoney{display:none}
+ #speech34,#speech34 .speech32{max-width:94vw}
+ #speech34 .speech32{font-size:14px}
+ #farmTools .pill>:first-child{height:30px;width:30px}
+}

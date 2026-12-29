@@ -1,0 +1,60 @@
+/* Sunny Bay • primary controls stay in the same place in all camera modes. */
+#quickTest .ticket3{color:#054f6c;background:linear-gradient(#fff,#82ecfa);border:3px solid white;--depth:#087695;text-shadow:0 1px white}
+#quickTest .ticket3 .sprite{width:45px}
+.bay3{isolation:isolate;background:linear-gradient(#67ccf6,#26c7ce 55%,#0287ba)}
+.bay3 canvas{width:100%;height:100%;touch-action:none;position:absolute;inset:0}
+.bay3 .wait3,.badge3,#ask3,#stamps3{position:absolute;display:flex;align-items:center;justify-content:center;gap:9px}
+.wait3{inset:0;color:white;font-size:26px}
+.wait3 svg{width:86px}
+#stamps3,.badge3{top:calc(var(--safe) + 64px)}
+#stamps3{right:max(17px,env(safe-area-inset-right))}
+#stamps3 button{width:65px;border-radius:100%;background:#f9ffeef2;box-shadow:0 3px #16649486;border:3px solid white;position:relative;display:grid;place-items:center;aspect-ratio:1}
+#stamps3 .specimen{width:94%}
+#stamps3 b{display:none;position:absolute;right:-4px;bottom:-3px;background:#07874f;color:white;width:25px;height:25px;border-radius:50%;border:2px solid white;font-size:16px}
+#stamps3 .seen3 b{display:block}
+.badge3{left:max(17px,env(safe-area-inset-left));font-size:15px;border:2px solid #ffffffb0;background:#095779d6;color:white;box-shadow:0 3px 9px #2649562e;padding:5px 11px 5px 6px;border-radius:40px;pointer-events:none}
+.badge3 b{background:#ffe4a1;color:#7a4506;border-radius:9px;padding:3px 5px;font-size:13px}
+.badge3 .bayIcon{width:33px}
+.travelling .travelDock.helm3{gap:9px;width:max-content;padding:9px 12px;background:#08476381;border:1px solid #ddf6ff80;border-radius:33px;bottom:var(--low);max-width:97%;flex-wrap:nowrap}
+.travelling .helm3 .pill{min-height:55px;min-width:0;gap:5px;font-size:16px;white-space:nowrap;padding:5px 14px}
+.helm3 button>:first-child{display:block;width:36px;height:36px;flex:none;pointer-events:none}
+.helm3 #autoPilot{color:#7c4115;text-shadow:none;background:linear-gradient(#ffe9a7,#ffc145);--depth:#bb631d}
+.helm3 #land3 .bayIcon{stroke:#084f50}
+.bay3 button{position:absolute;touch-action:manipulation;transform:translate(-50%,-50%);border-radius:50%;z-index:1;color:white;display:grid;place-items:center}
+.pin3{width:clamp(74px,12vmin,145px);aspect-ratio:1}
+.pin3 i{position:absolute;top:-6px;right:14%;font:normal 22px/24px sans-serif;width:29px;height:29px;color:#fffbce;background:#ffb72b;border:2px solid white;box-shadow:0 3px 5px #24485836;border-radius:50%}
+.pin3.seen3 i{opacity:0}
+#pier3{width:46px;height:46px;background:#fffeed;border:2px solid #fff;box-shadow:0 3px 0 #40778a92}
+#pier3:before{position:absolute;bottom:-10px;content:"";border:6px solid transparent;border-top-color:white}
+#pier3 svg{width:31px}
+#spark3{width:72px;height:46px;color:#ffe783;text-shadow:0 1px 5px #b66820;font-size:30px}
+#spark3 i{font-style:normal}
+#spark3:after,#target3:before,#spark3:before{position:absolute;inset:24% 0 0;content:"";border:3px solid white;border-radius:50%;box-shadow:0 0 6px #c2ffff}
+#spark3:before{inset:12% -11% -13%;opacity:.6}
+#target3{height:12vmin;width:12vmin}
+#target3:before{inset:0;border:5px dashed #ffde6e;box-shadow:0 0 0 2px #fffa,0 0 20px #ffffff80;background:#ffef8442}
+#ask3{top:calc(var(--safe) + 70px);left:50%;width:max-content;max-width:86%;transform:translateX(-50%)}
+#drag3{position:absolute;bottom:calc(var(--low) + 88px);left:50%;transform:translateX(-50%);display:flex;gap:6px;align-items:center;padding:3px 13px;border:1px solid #ffffff6e;background:#06547add;border-radius:27px;color:white;font-size:15px;pointer-events:none}
+#drag3>:first-child{width:34px;height:34px}
+#drag3[hidden]{display:none}
+#drag3 small{font-size:11px}
+.seaFact3{font-size:19px;font-weight:bold;text-align:center;margin:.5em;color:#086485}
+.bay3.exam3 .pin3,.bay3.exam3 #pier3,.bay3.exam3 #spark3{display:none}
+@media (prefers-reduced-motion:no-preference){
+ .pin3 i,#spark3 i{animation:liftSpark 1.2s ease-in-out alternate infinite}
+ #target3:before,#spark3:after{animation:ripple3 1.1s ease-in-out alternate infinite}
+ @keyframes liftSpark{to{translate:0 -6px;scale:1.13}}
+ @keyframes ripple3{to{scale:1.17}}
+}
+@media (max-width:850px){
+ .travelling .helm3 .pill{font-size:14px;padding:3px 10px}
+ .helm3 button>:first-child{width:29px;height:29px}
+ .travelling .travelDock.helm3{gap:6px;padding:7px}
+ #stamps3 button{width:57px}
+}
+@media (max-width:670px){
+ .travelling .helm3 .pill{flex-direction:column;gap:1px;padding:4px 7px;border-radius:18px;font-size:13px}
+ .travelling .helm3 .pill small{font-size:9px}
+ #stamps3 button{width:48px}
+ .badge3{font-size:13px}
+}
