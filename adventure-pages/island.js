@@ -38,7 +38,7 @@ let pendingTap
 document.addEventListener('pointerdown',e=>{
  pendingTap=null
  if(e.pointerType!=='touch'||!e.isPrimary)return
- const b=e.target.closest('button[data-act],button[data-glyph],#wipe,#copyDemo,#nextGlyph')
+ const b=e.target.closest('button[data-act],button[data-glyph],#wipe,#copyDemo,#nextGlyph,#laterGlyph,#cardDone,.helm3 button,.bay3 button,#stamps3 button,#farmTools button,.meadow34 button')
  if(!b||b.disabled||b.closest('[inert]'))return
  pendingTap={b,x:e.clientX,y:e.clientY,id:e.pointerId,when:performance.now()}
 },true)
@@ -56,10 +56,11 @@ document.addEventListener('pointerup',e=>{
  },165)
 },true)
 function lifeTick(r,delta){
- if(!['trip','land'].includes(screen)||!remaining())return
+ if(!['trip','land','farm3'].includes(screen)||!remaining())return
  const p=pack(),pet=livePet()
  needs('me');if(pet)needs(pet)
  p.day+=delta
+ if(screen==='farm3'){farmView?.tick?.(delta);return}
  if(screen==='trip'){tickPassage(delta);return}
  if(moving||modal.firstChild||speakingNow||handsBusy()||$('nudge')||$('careNote'))return
  const now=p.day
@@ -69,33 +70,8 @@ function lifeTick(r,delta){
  if(!todo.length||now<(p.remind||0))return
  showNeed(todo,false)
 }
-function updateNeeds(){
- const todo=['me',livePet()].filter(Boolean).flatMap(id=>wanting(id).map(k=>[id,k]))
- const bell=$('marketBtn')
- if(bell){
-  bell.classList.toggle('hungry',!!todo.length)
-  const food=todo.some(([,k])=>k==='meal'),drink=todo.some(([,k])=>k==='water')
-  bell.querySelector('.needFlag').innerHTML=(drink?goodsArt(2):'')+(food?goodsArt(0):'')
- }
- return todo
-}
-function showNeed(todo,preview){
- const p=pack(),[id,k]=todo[(p.turn||0)%todo.length],me=id==='me',water=k==='water'
- p.turn=(p.turn||0)+1;p.remind=p.day+105000
- const animal=companions[player.pet]
- let zh=me?(water?'口渴了，喝點水吧！':'肚子餓了，去吃點東西吧！'):animal[0]+(water?'想喝水了！':'想吃飯了！')
- let en=me?(water?'Time for water!':'Time to eat!'):'Your '+animal[1].toLowerCase()+(water?' is thirsty!':' is hungry!')
- if(preview){
-  zh=(animal?'你和'+animal[0]+'都':'你')+'又餓又渴了！'
-  en=(animal?'you and your '+animal[1].toLowerCase()+' are':'you’re')+' hungry and thirsty!'
- }
- const el=document.createElement('button')
- el.id='careNote';el.className='pill'
- el.innerHTML=(me?expressionPic(3):'')+(!me||preview&&animal?friend('callPet'):'')+pair(nick()+'，'+zh,englishName()+', '+en)+'<b>'+pair('去補給商店 ›','Visit shop ›')+'</b>'
- el.onclick=()=>{if(!modal.firstChild&&!moving&&screen==='land')shop(water?2:me?0:5)}
- ui.append(el);greet(zh+'去補給商店吧！',en+' Let’s visit the shop!')
- if(!preview)setTimeout(()=>el.remove(),10500)
-}
+function updateNeeds(){return Market.needsNow()}
+function showNeed(todo,preview){Market.remind(todo,preview)}
 function lifeTests(){
  return testMode?`<div class="lifeTests">${btn('life-needs',pair('飢渴測試','Hunger & thirst'),'pill') }${btn('life-stroll',pair('試走','Walk'),'pill')}</div>`:''
 }
@@ -133,10 +109,10 @@ function stepArt(el,s,i,t,u,finished){
  // The support shoe stays at one island coordinate until the other lands.
  const feetAt=[0,1].map(j=>{
   const air=j===swing,at=air?start+(end-start)*stride:i
-  const lane=j?1:-1,lift=air?arc*(side?10.8:8.4):0
+  const lane=j?1:-1,lift=air?arc*(side?6.4:5.5):0
   const x=50+lane*(side?1.4:6.8)+(at-u)*s.dx*sign
   const floor=94+(side?lane*1.15:0)+(at-u)*s.dy
-  return {x,floor,lift,y:floor-lift-9,tilt:air?arc*(side?41-64*t:lane*7):0,lane,air}
+  return {x,floor,lift,y:floor-lift-9,tilt:air?arc*(side?28-44*t:lane*5):0,lane,air}
  })
  const reach=feetAt[1].x-50
  const pose=side?(reach>7?1:reach< -5?3:2):back?4:0
@@ -155,7 +131,7 @@ function stepArt(el,s,i,t,u,finished){
   el.prepend(canvas)
  }
  el.classList.add('onFoot')
- const bounce=finished?0:1.15-3.1*rise,shift=side?0:-1.5*load
+ const bounce=finished?0:.5-1.6*rise,shift=side?0:-.9*load
  el.style.setProperty('--lift',bounce+'%');el.style.setProperty('--lean',shift+'%')
  const c=canvas.getContext('2d')
  c.setTransform(4*sign,0,0,4,sign===1?0:400,0);c.clearRect(0,0,100,112)
@@ -234,7 +210,7 @@ function stepArt(el,s,i,t,u,finished){
 function mountIsland(){
  careLock=0
  const tray=document.createElement('div');tray.id='outfit'
- tray.innerHTML=`<button id="marketBtn" class="pill" data-act="life-store">${goodsArt(7)}${pair('補給商店','Shop')}${storeMark()}<span class="needFlag"></span></button>${lifeTests()}<button data-act="life-write" class="pill">${goodsArt(10)}${pair('描一描','Trace')}</button>`
+ tray.innerHTML=`<button id="marketBtn" class="pill" data-act="life-store">${goodsArt(7)}${pair('補給商店','Shop')}${storeMark()}<span class="needFlag"></span></button>`
  ui.append(tray)
  updateNeeds()
  const stall=document.createElement('button')
@@ -260,12 +236,10 @@ function mountIsland(){
  b.setAttribute('aria-label','移開石頭尋寶 / Look under the stone')
  b.innerHTML=goodsArt(8)+'<i>✦</i>';board.append(b)
  if(pack().opened.includes(island))b.remove()
- if(!pack().pages.length&&island===0)tray.classList.add('newWrite')
 }
 
 
 const products=[['白飯','Rice',2,'meal',15],['湯麵','Noodles',3,'meal',15],['清水','Water',0,'water',12],['餅乾','Cookies',1,'meal',10],['果汁','Juice',2,'water',12],['寵物餐','Pet food',1,'meal',13]]
-let selectedGood=0,paid=0
 const touchDeliver=(source,targets,deliver,tap)=>{
  let drag
  source.onpointerdown=e=>{
@@ -288,62 +262,7 @@ const touchDeliver=(source,targets,deliver,tap)=>{
  }
  source.onclick=e=>{if(!e.detail)tap()}
 }
-function shop(startAt){
- $('careNote')?.remove();stopVoice()
- const p=pack()
- selectedGood=startAt??p.bag.findIndex(n=>n>0)
- if(selectedGood<0)selectedGood=wanting('me').includes('water')?2:0
- paid=0
- const tryButton=testMode?'<button id="tryNeeds" data-act="life-needs" class="pill gold">'+pair('飢渴測試','Hunger & thirst')+'</button>':''
- naturePanel(`<span class="storeTitle">${goodsArt(7)}${pair(...shops[island])}${storeMark()}</span>${tryButton}`,`<div class="shelf">${products.map(([zh,en,price],i)=>`<button class="product" data-good="${i}">${goodsArt(i)}${pair(zh,en)}<b>${price?goodsArt(6)+price:pair('免費','Free')}</b><i></i></button>`).join('')}</div>
- <div class="counter"></div><div id="dining"></div>
- <div id="shopTalk" role="status"></div>`,'storeFront biome'+island)
- modal.querySelectorAll('[data-good]').forEach(el=>{
-  const pick=()=>{paid=0;selectedGood=+el.dataset.good;counter();speak(...products[selectedGood].slice(0,2))}
-  el.onpointerup=e=>{if(e.isPrimary)pick()}
-  el.onclick=e=>{if(!e.detail)pick()}
- })
- counter()
- Family.shop()
-}
-function shopTalk(z,e,read=true){$('shopTalk').innerHTML=pair(z,e);if(read)speak(z,e)}
-function counter(){
- const p=pack(),i=selectedGood,[z,e,price,kind,mins]=products[i],bag=p.bag
- updateWallet()
- modal.querySelectorAll('[data-good]').forEach((el,k)=>{
-  el.classList.toggle('pickGood',i===k)
-  el.querySelector('i').textContent=bag[k]?'×'+bag[k]:''
- })
- const coins=Array.from({length:price},(_,n)=>`<button class="spend ${n<paid?'paid':''}" aria-label="付一枚金幣 / Pay one coin" ${n<paid?'disabled':''}>${goodsArt(6)}</button>`).join('')
- const onHand=bag[i]>0
- modal.querySelector('.counter').innerHTML=`<div>${pair('付款','Pay')} ${price?coins:'<button id="freeWater" class="pill green">'+pair('取水','Get water')+'</button>'}</div><div class="supply">${pair('背包','Bag')}<button id="carry" aria-label="${z} / ${e}" ${onHand?'':'disabled'}>${goodsArt(i)}</button>× ${bag[i]}</div>`
- function purchase(){
-  if(p.gold<price){shopTalk('金幣不夠，先拿免費的水，或去闖關！','Try free water or earn more coins.');return}
-  if(price&&++paid<price){counter();shopTalk('再付 '+(price-paid)+' 枚。','Pay '+(price-paid)+' more.');return}
-  p.gold-=price;paid=0;bag[i]++;save();counter();ping(true)
-  shopTalk('拿到'+z+'了，還有 '+p.gold+' 枚金幣。',e+'! You have '+p.gold+' coins left.')
- }
- modal.querySelectorAll('.spend:not(:disabled),#freeWater').forEach(b=>b.onclick=purchase)
- const pet=livePet()
- $('dining').innerHTML=['me',pet].filter(Boolean).map(id=>{
-  const me=id==='me',w=wanting(id)
-  return `<button class="diner" data-eat="${id}">${me?expressionPic(w.length?3:0):friend('dinePet')}<span>${me?kids[who]:pair(...companions[player.pet])}<small>${w.length?w.map(v=>v==='meal'?'餓了 · Hungry':'口渴 · Thirsty').join(' / '):'吃飽喝足 · All set'}</small></span></button>`
- }).join('')
- function give(b){
-  if(!bag[i]){shopTalk('先拿到'+z+'，再送給旅伴。','Get the item first.');return}
-  const id=b.dataset.eat,me=id==='me'
-  if(i===5&&me||!me&&i!==2&&i!==5){shopTalk('寵物喝清水，吃寵物餐。','Pets have water and pet food.');return}
-  bag[i]--;needs(id)[kind]=p.day+mins*60000
-  save();counter();expression(2);ping(true)
-  const name=me?nick():companions[player.pet][0],whoEn=me?englishName():companions[player.pet][1]
-  shopTalk(name+(kind==='water'?'喝好水囉！':'吃飽了！'),whoEn+(kind==='water'?' had a drink!':' is full!'))
-  updateNeeds()
- }
- const diners=[...$('dining').querySelectorAll('.diner')]
- diners.forEach(b=>b.onclick=()=>give(b))
- touchDeliver($('carry'),diners,give,()=>shopTalk('點一下要分享給誰。','Tap a friend to share.'))
- shopTalk(...(onHand?['把背包裡的食物拖給主角或寵物。','Drag from the bag or tap a friend.']:price?['點金幣付款，還要 '+(price-paid)+' 枚。','Tap the coins to pay '+(price-paid)+'.']:['取水後，拖給自己或寵物。','Get water and share it.']),false)
-}
+function shop(){Market.open()}
 function carePrize(k){
  const p=pack()
  if((p.treats??={})[k]>p.day)return
@@ -452,14 +371,14 @@ function animalEncounter(k){
  const slot=taskForAnimal[k]||[0,0]
  const spot=island===5&&k==='duck'?[0,0]:island===0||island===5?slot:[0,2]
  naturePanel(namePair(k),`<div class="helloScene"><button id="animalMain" aria-label="${fieldGuide[k][0]}">${iconArt(k)}</button><div id="helloResult">${pair('牠在看你呢！','Say hello!')}</div></div>
- <div class="answerBar">${badge(3)}<button id="stroke" class="pill">${handDrawing()}${pair('摸摸','Pet')}</button><button id="offer" class="pill">${itemArt(food)}${food==='bucket'?pair('喝水','Water'):pair('餵食','Feed')}</button>
+ <div class="answerBar"><button id="stroke" class="pill">${handDrawing()}${pair('摸摸','Pet')}</button><button id="offer" class="pill">${itemArt(food)}${food==='bucket'?pair('喝水','Water'):pair('餵食','Feed')}</button>
  ${btn('life-see'+k,gearArt(12)+pair('觀察','Look'),'pill')}${btn('life-task'+spot.join(''),pair('一起玩','Play'),'pill green')}</div>`,'meetPanel')
  modal.classList.add('petTalk','onIsland');document.body.classList.add('exploringClose')
  const main=$('animalMain')
- playClip(call)
+ dialogue($('helloResult'),['你好！','Hello!'],who,2)
  function react(fed){
   const say=fed?(food==='bucket'?['咕嚕，喝好水了！','A lovely drink!']:['嚼嚼，好好吃！','Munch, munch!']):['牠靠近你了！','A little closer!']
-  $('helloResult').innerHTML=pair(...say);expression(2);stopVoice();playClip(call,.8)
+  dialogue($('helloResult'),say,who,2)
   if(!shortMotion)main.animate([{translate:'0 0'},{translate:fed?'0 10px':'0 -15px',rotate:'-6deg'},{translate:'0 0'}],{duration:620})
   if(fed){natureBook().fed=(natureBook().fed||0)+1;carePrize(k);save()}
  }
@@ -479,21 +398,22 @@ const tracings=[
  ['5','五','five',['M146 34 H66 L58 96 C166 39 183 199 60 166']],
  ['b','書','book',['M65 26 V169','M65 122 C69 61 151 61 151 124 C151 185 69 186 65 128']],
  ['o','書','book',['M134 91 C104 58 52 87 58 133 C66 199 165 169 141 106 Q139 97 134 91']],
- ['k','書','book',['M62 25 V170','M145 79 L63 128','M94 110 L148 171']]
+ ['k','書','book',['M62 25 V170','M145 79 L63 128','M94 110 L148 171']],
+ ['a','蘋果','apple',['M142 95 C105 56 54 86 60 134 C66 186 144 176 142 117 L142 82','M142 82 V170']]
 ]
-function trace(i){
+function trace(i,story=false){
  const [glyph,word,en,paths]=tracings[i],num=i<5
- const title=num?pair('沙灘寫數字','Sand writing'):pair('我的圖畫書','My picture book')
- const caption=num?`<div class="countShells">${Array(i+1).fill(iconArt('shell')).join('')}</div>`:`<div class="bookWord">${goodsArt(10)}<b>${[...'book'].map(c=>c===glyph?'<em>'+c+'</em>':c).join('')}</b></div>`
- naturePanel(title,`<div class="glyphSet">${tracings.map(([l],j)=>`<button data-glyph="${j}" class="${j===i?'now':''} ${pack().pages.includes(l)?'traced':''}">${l}</button>`).join('')}</div>
- <div class="desk ${num?'sand':'paper'}"><aside>${caption}${pair(word,en)}<button class="circle" id="readGlyph" aria-label="再聽一次 / Listen">${icon('sound')}</button></aside>
+ const title=story?pair('野餐小卡','Picnic card'):num?pair('沙灘寫數字','Sand writing'):pair('我的圖畫書','My picture book')
+ const caption=story||i===8?Orchard.caption(i):num?`<div class="countShells">${Array(i+1).fill(iconArt('shell')).join('')}</div>`:`<div class="bookWord">${goodsArt(10)}<b>${[...'book'].map(c=>c===glyph?'<em>'+c+'</em>':c).join('')}</b></div>`
+ naturePanel(title,`<div class="glyphSet" ${story?'hidden':''}>${tracings.map(([l],j)=>`<button data-glyph="${j}" class="${j===i?'now':''} ${pack().pages.includes(l)?'traced':''}">${l}</button>`).join('')}</div>
+ <div class="desk ${story?'orchard':num?'sand':'paper'}"><aside>${caption}${story||i===8?'':pair(word,en)}<button class="circle" id="readGlyph" aria-label="再聽一次 / Listen">${icon('sound')}</button></aside>
  <svg id="copybook" viewBox="0 0 205 205" aria-label="描寫 ${glyph} / Trace ${glyph}">${paths.map(d=>`<path class="stencil" d="${d}"/><path class="dashes" d="${d}"/>`).join('')}<g id="ink"></g><path id="showLine"/><circle id="lead" r="9"/><circle id="pencil" r="8"/></svg>
  <aside>${badge()}<div id="writeHint">${pair('從綠點出發','Start at green')}</div></aside></div>
- <div class="miniNav"><button class="pill" id="copyDemo">${pair('示範','Show me')}</button><button class="pill" id="wipe">${pair('擦掉','Erase')}</button><button id="nextGlyph" class="pill green">${pair('下一個','Next')}</button>${btn('back',pair('先跳過','Skip'),'pill')}</div>`,'traceView')
+ <div class="miniNav"><button class="pill" id="copyDemo">${pair('示範','Show me')}</button><button class="pill" id="wipe">${pair('擦掉','Erase')}</button><button id="nextGlyph" class="pill green">${pair('下一個','Next')}</button>${btn('back',pair('先跳過','Skip'),'pill')}</div>`,'traceView'+(story?' appleTrace':''))
  modal.classList.add('onIsland')
  const svg=$('copybook'),strokes=[...svg.querySelectorAll('.stencil')],dot=$('lead'),pencil=$('pencil'),reveal=$('showLine'),ink=$('ink')
  let current=0,progress=0,pointer=null,pen=null,prevPoint,complete=false
- const say=()=>speak(num?'數字'+word+'。從綠點開始描。':'書，先看示範，從綠點開始。',num?'Trace '+en+'.':('Book. Trace the letter '+glyph+'.'))
+ const say=()=>story||i===8?Orchard.say(i):speak(num?'數字'+word+'。從綠點開始描。':'書，先看示範，從綠點開始。',num?'Trace '+en+'.':('Book. Trace the letter '+glyph+'.'))
  const at=(a,t)=>a.getPointAtLength(t*a.getTotalLength())
  function move(node,point){node.setAttribute('cx',point.x);node.setAttribute('cy',point.y)}
  function hint(z,e,m){$('writeHint').innerHTML=pair(z,e);expression(m)}
@@ -530,7 +450,9 @@ function trace(i){
    if(fresh){pack().pages.push(glyph);earn(1)}
    save();resetReminder();ping(true)
    hint(fresh?'描好了！＋1 金幣':'描好了！',fresh?'You did it! +1 coin':'You did it!',2)
-   speak('完成了！'+word+'。',num?'You traced '+en+'!':'You traced '+glyph+' in book!')
+   if(story)Orchard.traced(i)
+   if(i===8)speak('描好了！蘋果。','You traced a in apple!')
+   else speak('完成了！'+word+'。',num?'You traced '+en+'!':'You traced '+glyph+' in book!')
   }
  }
  svg.onpointerdown=e=>{
@@ -550,13 +472,13 @@ function trace(i){
  svg.onpointermove=follow;svg.onpointerup=e=>{if(e.pointerId===pointer){follow(e);pointer=null}}
  svg.onpointercancel=()=>pointer=null
  $('readGlyph').onclick=say;$('copyDemo').onclick=demo;$('wipe').onclick=resetInk
- $('nextGlyph').onclick=()=>trace((i+1)%tracings.length)
+ if(story)Orchard.bind(i);else $('nextGlyph').onclick=()=>trace((i+1)%tracings.length)
  modal.querySelectorAll('[data-glyph]').forEach(b=>b.onclick=()=>trace(+b.dataset.glyph))
  resetInk();demo();say()
 }
 function lifeAction(act){
  if(act==='needs'||act==='stroll'){previewLife(act);return}
- if(act==='store')shop()
+ if(act==='store')Market.visit()
  if(act==='counter')walkTo([parseFloat(board.querySelector('.islandShop').style.left),65],()=>{shop();modal.classList.add('onIsland')})
  if(act==='write')trace(Math.max(0,tracings.findIndex(([l])=>!pack().pages.includes(l))))
  if(act==='letter')trace(5)
@@ -576,6 +498,7 @@ function lifeAction(act){
 let crossing=null
 function stopPassage(){
  if(crossing)cancelAnimationFrame(crossing.frame)
+ crossing?.dispose?.()
  crossing=null
 }
 function changeView(){crossing?.switchView?.()}
@@ -605,11 +528,11 @@ function startPassage(){
 function nextLeg(){
  if(!trip||!crossing)return
  stopPassage();close();stopVoice()
- if(++trip.at>=trip.list.length)enterLand(trip.i)
+ if(trip.bay||++trip.at>=trip.list.length)enterLand(trip.i)
  else stageSight()
 }
 function tickPassage(delta){
- if(!crossing||modal.firstChild||handsBusy()||speakingNow)return
+ if(!crossing||crossing.paused||modal.firstChild||handsBusy()||speakingNow||board.querySelector('.exam3'))return
  trip.pace+=delta
  if(trip.pace<60000)return
  trip.pace=0

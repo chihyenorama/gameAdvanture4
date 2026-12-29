@@ -111,7 +111,7 @@ function gate(){
  <div class="pinDots" aria-label="密碼 / Passcode">${'<i></i>'.repeat(6)}</div>
  <div class="pad">${[1,2,3,4,5,6,7,8,9].map(n=>btn('pin'+n,n,'key')).join('')}
  ${btn('clear',pair('清除','Clear'),'key textKey')}${btn('pin0',0,'key')}${btn('erase','⌫','key textKey','刪除一位 / Delete')}</div>
- <div id="pinError" role="status"></div><div id="edition">姊妹探險家 3.1 · Sisters at Sea</div></div></div>`
+  <div id="pinError" role="status"></div><div id="edition">姊妹探險家 3.4 · Meadow Farm 3D</div></div></div>`
 }
 function inputCode(key){
  if(!locked)return
@@ -158,7 +158,7 @@ function adopt(i){
  $('petGuide')?.remove()
  refreshFriend()
  Family.guide()
- if(petSet())speak(companions[i][0]+'要跟你出發囉！')
+ if(petSet())speak(companions[i][0]+'要跟你出發囉！','Your '+companions[i][1].toLowerCase()+' is coming with you!')
 }
 function refreshFriend(){
  const el=$('buddy')
@@ -299,8 +299,9 @@ function soundtrack(layer,k,value){
 }
 function syncBeds(){
  if(!audio)return
- const scene=screen==='land'?'isle'+island:screen==='trip'?'ride':'map'
- const env=screen==='trip'?(trip?.air?'wind':'surf'):screen==='land'?['grove','grove','surf','wind','wind','grove'][island]:'surf'
+ const ashore=screen==='land'||screen==='farm3'
+ const scene=ashore?'isle'+island:screen==='trip'?'ride':'map'
+ const env=screen==='trip'?(trip?.air?'wind':'surf'):ashore?['grove','grove','surf','wind','wind','grove'][island]:'surf'
  const off=locked||!visible||player?.sound===false||(player&&!remaining())
  const quiet=!!modal.firstChild&&!modal.querySelector('.mixPanel,.roaming:not(.lab)')
  const hush=off||speakingNow||!!lesson||!!pearlSource||!!modal.querySelector('.discovery')
@@ -411,9 +412,8 @@ function listenMenu(){
  const order=[0,5,1,2,3,4]
  if(screen==='land'){order.splice(order.indexOf(island),1);order.unshift(island)}
  const age=player.earAge||voyageAge()
- naturePanel(pair('聽力遊戲','Listening games'),`<div class="agePick">${pair('聽力難度','Level')}${[4,5,6].map(n=>`<button data-earage="${n}" aria-pressed="${age===n}">${n} 歲<small>Age ${n}</small></button>`).join('')}</div>
+ naturePanel(pair('聽力遊戲','Listening games'),`
  ${!volumeOf('fx')?`<p>${pair('請先開啟音效，再聽聲音。','Turn on effects to listen.')}</p>${btn('audio',pair('聲音設定','Settings'))}`:`<div class="natureGrid soundMap">${order.map(i=>`<button class="tile" data-eargame="${i}">${soundImage(listeningKeys[i])}${pair(...listeningNames[i])}<small>${destinations[i]} · ${english[destinations[i]]}</small><b>${player.listens?.[i+'-'+age]?'✓':''}</b></button>`).join('')}</div>`}`,'earsMenu')
- for(const el of modal.querySelectorAll('[data-earage]'))el.onclick=()=>{player.earAge=+el.dataset.earage;save();listenMenu()}
  for(const el of modal.querySelectorAll('[data-eargame]'))el.onclick=()=>earGame(+el.dataset.eargame,age)
 }
 const toneRate=k=>({low:.64,high:1.75,mid:1})[k]||1
@@ -574,7 +574,7 @@ function tick(){
  if(!player?.round.started||!visible||remaining()===0)return
  const r=player.round
  r.used=Math.min(limit(),r.used+delta)
- lifeTick(r,delta)
+ lifeTick(r,delta);IslandDay.tick(delta)
  tickExplore(r,delta)
  refreshClock()
  if(now-lastSave>3000||!remaining()){save();lastSave=now}
@@ -590,7 +590,7 @@ document.addEventListener('visibilitychange',()=>{tick();visible=!document.hidde
 window.addEventListener('pagehide',()=>{tick();visible=false;save()})
 window.addEventListener('pageshow',()=>{last=performance.now();visible=!document.hidden})
 function panel(body){
- leaveOverlay()
+ IslandDay.pause();leaveOverlay()
  if(lesson)clearSoundScene()
  modal.innerHTML=`<section class="panel" role="dialog" aria-modal="true">${body}</section>`
  ui.inert=board.inert=true
@@ -654,7 +654,10 @@ function hit(i,box,name,kind,cls){
 function sparkle(points){
  return points.map(([x,y],i)=>`<span aria-hidden="true" class="glint" style="${pos(x,y)};animation-delay:-${i*.71}s;font-size:${13+i%4*4}px">✦</span>`).join('')
 }
+let farmView=null
+const farmEntry=()=>btn('farm3',iconArt('cow')+pair('3D 農場','Farm'),'action green ticket34')
 function draw(next){
+ if(farmView){farmView.dispose();farmView=null}
  stopPassage()
  clearExploration()
  close();phase++;cancelAnimationFrame(frame);moving=false;trip=null
@@ -662,6 +665,10 @@ function draw(next){
  screen=next;board.className=screen==='land'?'land isle'+island:''
  board.style.transition='none';zoom=1;px=py=0;camera()
  const intro=screen==='intro',land=screen==='land'
+ if(next==='farm3'){
+  island=5
+  SunnyBay.farm();refreshClock();syncBeds();return
+ }
  if(land){
   drawLand()
  }else{
@@ -674,7 +681,11 @@ function draw(next){
  if(next==='map'){
   addAtlasButton()
   Family.map()
-  if(testMode)$('quickTest').insertAdjacentHTML('beforeend',fieldBtn('trials',pair('探索試玩','Try a trip'),'action')+lifeTests())
+  if(testMode){
+   $('quickTest').insertAdjacentHTML('beforeend',fieldBtn('trials',pair('探索試玩','Try a trip'),'action'))
+   $('quickTest').insertAdjacentHTML('afterbegin',fieldBtn('sea-2',sprite(2)+pair('3D 試航','Sunny Bay'),'action ticket3'))
+   $('quickTest').querySelector('[data-act="go5"]').outerHTML=farmEntry()
+  }
  }
  if(intro){
   board.querySelector('.farmMapArt')?.remove()
@@ -770,7 +781,8 @@ function drawLand(){
  addFieldTools()
  mountIsland()
  Family.arrive()
- Discovery.dock()
+ Discovery.dock();IslandDay.mount()
+ if(island===5)ui.insertAdjacentHTML('beforeend','<div id="field3door">'+farmEntry()+'</div>')
  if(island===0&&!petSet())greet('先去寵物小屋領取旅伴','Visit the Pet Cottage to choose a friend')
  frameIsland()
 }
@@ -790,7 +802,7 @@ function showPose(hero,id,reverse=false){
  hero.style.setProperty('--poseX',(id<4?0:id<8?1+id%2:3)*100/3+'%')
  hero.style.setProperty('--facing',reverse?-1:1)
 }
-function walkTo(target,arrival,preview=false){
+function walkTo(target,arrival,preview=false,stroll=false){
  if(moving||!start())return
  moving=true
  const hero=$('hero'),pet=$('buddy'),token=phase
@@ -809,7 +821,7 @@ function walkTo(target,arrival,preview=false){
  const w=board.clientWidth,h=board.clientHeight,size=hero.offsetWidth
  const segments=path.slice(1).map((end,i)=>{
   const begin=path[i],dx=(end[0]-begin[0])*w/size,dy=(end[1]-begin[1])*h/size
-  const count=Math.max(1,Math.round(Math.hypot(dx/34,dy/16)))
+  const count=Math.max(1,Math.round(Math.hypot(dx/27,dy/13)))
   return {begin,end,dx:dx/count,dy:dy/count,count,angle:faceSegment(begin,end)}
  }).filter(s=>s.dx||s.dy)
  const steps=segments.reduce((n,s)=>n+s.count+1,0)
@@ -843,9 +855,9 @@ function walkTo(target,arrival,preview=false){
   }
   return target
  }
- const duration=steps?(preview?steps*390:ms(clamp(steps*255,490,3600))):0
+ const duration=steps?(preview?steps*390:ms(clamp(steps*205,490,3600))):0
  const lag=petSet()?Math.min(duration*.38,ms(255)):0
- const first=performance.now(),fromZoom=zoom,scale=preview&&!shortMotion?2.05:arrival?Math.max(zoom,1.65):zoom
+ const first=performance.now(),fromZoom=zoom,scale=preview&&!shortMotion?2.05:arrival&&!stroll?Math.max(zoom,1.65):zoom
  const startingPan=[px,py]
  board.style.transition='none'
  if(shortMotion)hero.classList.remove('onFoot')
@@ -857,7 +869,7 @@ function walkTo(target,arrival,preview=false){
   const t=duration?Math.min(1,elapsed/duration):1
   const pt=duration?clamp((elapsed-lag)/duration,0,1):1
   const current=point(t,true)
-  place(hero,current)
+   place(hero,current);if(stroll)feet=current
   const trailing=point(Math.max(0,pt-Math.sin(pt*Math.PI)*Math.min(.17,2/Math.max(total,1))))
   const petSpot=mix(mix(firstPet,[trailing[0],trailing[1]+2],Math.min(1,pt*4)),lastPet,clamp((pt-.7)/.3,0,1))
   place(pet,petSpot)
@@ -1275,20 +1287,19 @@ const sortAnimals=(keys,items)=>sorting('帶動物到相同圖案的家。','Gui
 
 const sproutActivities=[
  [
-  countTask('點一點，只數蘋果。','Tap and count only the apples.',['apple','pear','apple','carrot','apple'],'apple'),
-  sorting('水果和蔬菜分開放。','Sort the fruit and vegetables.',['apple','carrot','pear','leaf'],[
-   target('apple','水果籃','Fruit',['apple','pear'],2),target('carrot','蔬菜籃','Vegetables',['carrot','leaf'],2)]),
-  collect('裝三顆蘋果，帶去野餐。','Pack three apples for our picnic.',['apple','pear','apple','apple','pear'],'apple',3),
-  feedTask('每個盤子放一顆蘋果。','Put one apple on each plate.',['plate','plate','plate'],repeat('apple',3)),
-  activity('compare','哪一籃水果比較多？','Which basket has more fruit?',{groups:[repeat('apple',2),repeat('pear',4)]})
+  activity('picnic','兩個人去野餐！','A picnic for two!'),
+  activity('picnic','想邀請哪個玩偶？','Which toy will you invite?'),
+  activity('picnic','多了一位朋友，裝好三顆蘋果。','One more friend! Pack three apples.'),
+  activity('picnic','把蘋果分給大家。','Share the apples.'),
+  activity('picnic','誰還沒有杯子？','Who still needs a cup?')
  ],
  [
-  sorting('玩具放一區，衣物放一區。','Put toys and clothes in their own places.',['ball','sock','bear','shoe','block','boot'],[
+  sorting('野餐前，先把玩具和衣物分開。','Before the picnic, sort toys and clothes.',['ball','sock','bear','shoe','block','boot'],[
    target('bear','玩具','Toys',['ball','bear','block'],3),target('shoe','衣物','Clothes',['sock','shoe','boot'],3)]),
-  shadows('找出每樣物品的影子。','Match each object to its shadow.',['shoe','sock','book']),
-  packTask('下雨了，帶雨靴和毛巾。','It is rainy. Pack boots and a towel.',['boot','ball','towel','book'],['boot','towel']),
-  puzzleTask('拼好蘑菇屋的照片。','Put the mushroom cottage picture together.','cottage'),
-  packTask('野餐需要杯子、盤子和湯匙。','Pack a cup, plate and spoon for the picnic.',['cup','block','spoon','plate','sock'],['cup','plate','spoon'])
+  shadows('窗外下雨了。照影子找出雨具。','It’s raining! Match the shapes of our rain gear.',['boot','towel','shoe']),
+  packTask('小路濕了，帶上剛找到的雨靴和毛巾。','The path is wet. Pack the boots and towel.',['boot','ball','towel','book'],['boot','towel']),
+  puzzleTask('雨停了！拼好集合地點的照片。','The rain stopped! Rebuild the picture of our meeting place.','cottage'),
+  packTask('朋友都到了！打包杯子、盤子和湯匙。','Our friends are here! Pack a cup, plate and spoon.',['cup','block','spoon','plate','sock'],['cup','plate','spoon'])
  ],
  [
   shadows('把餐具放到相同的輪廓上。','Fit the tableware to the matching outlines.',['plate','spoon','cup']),
@@ -1707,7 +1718,7 @@ const iconArt=k=>{
 }
 const namePair=k=>pair(...fieldGuide[k].slice(0,2))
 const fieldBtn=(action,contents,style='pill')=>btn('x-'+action,contents,style)
-const greet=(zh,en)=>speak(['曦曦','恩恩'][who]+'，'+zh,['Kathy','Karen'][who]+', '+en)
+const greet=(zh,en)=>speak(zh,en)
 const natureBook=()=>player.nature??={seen:{},photos:[],eggs:0,bonus:{},harvest:0}
 function discover(k){
  const b=natureBook()
@@ -1735,11 +1746,12 @@ function tickExplore(r,delta){
  if(screen!=='land'||question||moving||!remaining())return
  if(modal.firstChild&&!modal.querySelector('.roaming,.meetPanel'))return
  r.roam=(r.roam||0)+delta
- if(r.roam<(r.nextHint||60000)||speakingNow||handsBusy()||$('careNote')||modal.firstChild)return
+ if(r.roam<(r.nextHint||60000)||speakingNow||handsBusy()||$('careNote')||$('invite32')||modal.firstChild)return
  const i=nextStop();if(i==null)return
  r.nextHint=r.roam+(r.roam<179500?60000:120000)
  const site=siteName(i),zh='別忘了闖關！一起去'+site+'吧！',en='Let’s try a challenge at the '+english[site]+'!'
  greet(zh,en)
+ IslandDay.pause()
  const el=board.querySelector('[data-act="q'+i+'"]')
  el?.classList.add('beacon');setTimeout(()=>el?.classList.remove('beacon'),7800)
  const pet=$('buddy')
@@ -1877,13 +1889,13 @@ function gather(k,button){
 }
 function chooseTransport(i){
  naturePanel(pair(destinations[i],english[destinations[i]]),`<h2>${pair('想怎麼去？','How shall we travel?')}</h2>
- ${agePicker()}<div class="vehicles">${fieldBtn('sea-'+i,sprite(2)+pair('搭船出海','By boat'),'ticket seaTicket')}${fieldBtn('air-'+i,iconArt('ship')+pair('搭乘飛船','By airship'),'ticket skyTicket')}</div>
- ${fieldBtn('direct-'+i,pair('直接登島','Go straight there'),'action')}`)
+ ${agePicker()}<div class="vehicles">${fieldBtn('sea-'+i,sprite(2)+(i===2?pair('搭船出海 3D','By boat · 3D'):pair('搭船出海','By boat')),'ticket seaTicket')}${fieldBtn('air-'+i,iconArt('ship')+pair('搭乘飛船','By airship'),'ticket skyTicket')}</div>
+ <div class="miniNav">${i===5?farmEntry():''}${fieldBtn('direct-'+i,i===5?pair('原版農場','Classic farm'):pair('直接登島','Go straight there'),'action')}</div>`)
 }
-function depart(i,air,specific){
+function depart(i,air,specific,bay=false){
  if(!start())return
  draw('trip')
- trip={i,air,list:specific?[specific]:itinerary(air,1+Math.floor(Math.random()*3)),at:0,claimed:false,extra:false,preview:!!specific}
+ trip={i,air,bay,list:bay?['dolphin','turtle']:specific?[specific]:itinerary(air,1+Math.floor(Math.random()*3)),at:0,claimed:false,extra:false,preview:!!specific}
  if(air)discover('ship')
  syncBeds()
  document.body.classList.add('travelling')
@@ -1894,6 +1906,7 @@ function stageSight(){
  close()
  const {air,i,list,at}=trip,k=list[at]
  trip.k=k;trip.claimed=false;trip.step=0
+ if(trip.bay&&typeof SunnyBay!=='undefined'){SunnyBay.mount();refreshClock();return}
  if(!trip.preview){noteSight(routeHistory(air),k,travelPools[+air]);player.previousSpot=k;save()}
  const positions=k==='goose'?[[0,0],[18,18],[36,36],[54,18],[72,0]]:k==='fish'?[[0,26],[32,0],[64,25]]:k==='gull'?[[4,0],[50,12]]:[[0,0]]
  const fly=air||k==='gull'
@@ -1922,7 +1935,7 @@ function seaTreasure(){
  naturePanel(pair('神祕波紋','Mystery ripples'),`<h2>${fish?pair('拉起魚竿，再讓魚回家！','Reel it in, then let it go!'):pair('打開海底寶箱','Open the treasure chest')}</h2><div class="bonusScene sceneSea"><button class="catchItem" aria-label="拉起 / Pull">${fish?iconArt('fish'):iconArt('chest')}</button><div class="haul">${sprite(2)}</div></div><p>${pair('拖到船上，或點一下。','Drag to the boat or tap.')}</p>`)
  bindDelivery(modal.querySelector('.catchItem'),modal.querySelector('.haul'),()=>voyageReward(true))
 }
-function voyageReward(extra){
+function voyageReward(extra,fact=null){
  if(!trip||trip[extra?'extra':'claimed'])return
  trip[extra?'extra':'claimed']=true
  const k=extra?(trip.catch?'fish':'shell'):trip.k
@@ -1935,8 +1948,10 @@ function voyageReward(extra){
  player.trips++;player.round.finds++
  const added=award();discover(k);refreshClock();ping(true);save()
  const thanks=extra?(trip.catch?pair('小魚游回大海了！','Back to the sea!'):pair('發現珍珠貝！','A treasure shell!')):pair('觀察成功！','Great spotting!')
- naturePanel(thanks,`<div class="sample">${iconArt(k)}</div><h2>${namePair(k)}</h2>${bonusBadge(added)}<div class="miniNav">${fieldBtn('snap-'+k,pair('拍照','Photo'))}${fieldBtn(extra?'stay':'next',pair('繼續旅程','Continue'),'pill green')}</div>${familyNote(k)}`)
- greet('觀察得真仔細！','Great spotting!')
+ if(trip.bay&&!extra)crossing?.onReward?.()
+ naturePanel(thanks,`<div class="sample">${iconArt(k)}</div><h2>${namePair(k)}</h2>${fact?'<div class="seaFact3">'+pair(...fact)+'</div>':''}${bonusBadge(added)}<div class="miniNav">${fieldBtn('snap-'+k,pair('拍照','Photo'))}${fieldBtn(extra||trip.bay?'stay':'next',pair('繼續旅程','Continue'),'pill green')}</div>${familyNote(k)}`)
+ if(fact)greet(...fact)
+ else greet('觀察得真仔細！','Great spotting!')
 }
 function aerial(){
  const i=trip.i
@@ -2126,7 +2141,6 @@ function animalPuzzle(k,n,kinds=null){
 function exploreAction(action,button){
  const [a,b,c]=action.split('-')
  if(a==='trials'&&testMode)trials()
- if(a==='age')changeVoyageAge(+b)
  if(a==='atlas')album()
  if(a==='photos')album(true)
  if(a==='log')journal()
@@ -2257,14 +2271,7 @@ function itinerary(air,n){
  return list
 }
 const voyageAge=()=>player.sightAge||4
-function agePicker(){
- return `<div class="agePick">${pair('觀察難度','Challenge level')}${[4,5,6].map(n=>`<button data-act="x-age-${n}" aria-pressed="${n===voyageAge()}">${n} 歲<small>Age ${n}</small></button>`).join('')}</div>`
-}
-function changeVoyageAge(n){
- player.sightAge=n;save()
- if(modal.querySelector('.sightQuiz')){trip.step=0;observe()}
- else modal.querySelector('.agePick').outerHTML=agePicker()
-}
+const agePicker=()=>''
 function sightStrip(items,mark=-1){
  return '<div class="pictureLine">'+items.map((id,j)=>`<span class="${j===mark?'marked':''}">${id?iconArt(id):'<b>?</b>'}</span>`).join('')+'</div>'
 }
@@ -2435,6 +2442,7 @@ function ask(i,slot){
  options.splice(q.answer,0,correct)
  Quests.prepare(q)
  const head=`<header><span class="quizSite">${friend('quizPal')}${pair(stopNumber(i)+' · '+siteName(i),english[siteName(i)])}</span><div class="slots">${buttons}</div>${circle('read','sound','念題目')}${closeBtn()}</header><h2 id="prompt">${pair(q.zh,q.en)}</h2>`
+ if(!island&&!i)return Orchard.begin(q,head)
  if(Quests.special(q,head))return
  if(q.kind==='match'){
   panel(head+matchMarkup(q)+`<p id="hint"></p>`);q.matchMatched=[];q.matchSelected=null;renderMatch(q);speak(q.zh,q.en);return
@@ -2552,18 +2560,20 @@ function win(){
  q.locked=true;ping(true)
  resetReminder()
  const isNew=!player.done.includes(q.id)
+ if(q.apple&&!isNew)return Orchard.outcome(q)
  if(isNew)player.done.push(q.id)
  const added=award()
  player.solved++;save();refreshHud()
  markProgress()
  const final=isNew&&countOn(island)===30
  Quests.reward(q,isNew)
+ if(q.apple)return Orchard.outcome(q,added,final)
  const message=final?pair('全島完成！收納箱有新家具。','Island complete! Check storage for a gift.'):Quests.result(q,isNew)
  const next=bank[island][q.i].findIndex((_,slot)=>!player.done.includes(taskId(island,q.i,slot)))
  panel(`<div class="bigPic float success">${expressionPic(2)}${friend('quizPal')}${final?'🏆':'⭐'}</div><h2>${message}</h2>${bonusBadge(added)}
  <p>${kidName(who)} · ${destinations[island]} / ${english[destinations[island]]}　${countOn(island)} / 30</p>
- ${next>=0?btn('slot'+next,pair('下一題','Next question')):''}
- ${btn('back','繼續探索',next>=0?'action':'action green')}${final?btn('map','出海尋寶','action gold'):''}`)
+ <div class="miniNav">${next>=0?btn('slot'+next,pair('接著幫忙','Keep helping'),'pill green'):''}
+ ${Quests.sideTrip(q)}${btn('back',pair('先去走走','Explore first'),'pill')}${final?btn('map','出海尋寶','pill gold'):''}</div>`)
  petReact(true)
  speak(final?'全島三十題都完成了！':isNew?'找到一顆星星！':'又答對了！',final?'All thirty activities complete!':isNew?'You found a star!':'Well done again!')
 }
@@ -2593,6 +2603,12 @@ function dispatch(act,button){
  if(act==='oops'){toast('請家長再試一次');return}
  if(act==='reset'){reset();return}
  if(!remaining())return
+ if(act==='farm3'){
+  if(!start())return
+  if(typeof SunnyBay!=='undefined'&&typeof SunnyBay.farm==='function')draw('farm3')
+  else{enterLand(5);toast(pair('先玩原版農場','Classic farm'))}
+  return
+ }
  if(act.startsWith('fam-')){if(!moving)Family.action(act.slice(4));return}
  if(act.startsWith('find-')){if(!moving)Discovery.action(act.slice(5));return}
  if(act.startsWith('life-')){if(!moving)lifeAction(act.slice(5),button);return}
@@ -2601,6 +2617,7 @@ function dispatch(act,button){
  const q=question
  if(act.startsWith('adopt')){adopt(index);resetView()}
  else if(act.startsWith('slot')&&q)ask(q.i,index)
+  else if(act.startsWith('sideTrip')&&q?.locked){close();resetView();visit(index)}
  else if(act.startsWith('q'))visit(index)
  else if(act.startsWith('matchLeft')&&q?.kind==='match'&&!q.locked){
   q.matchSelected=index;renderMatch(q);answerPair(q,'現在選右邊相同的圖案。','Now choose the matching picture on the right.')

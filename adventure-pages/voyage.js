@@ -3,12 +3,14 @@ const Voyage=(()=>{
 // A single on-shore reminder before departure.
 const vest=air=>`<svg viewBox="0 0 120 120" aria-hidden="true">${air?'<rect x="4" y="20" rx="15" width="112" height="80" fill="#174d64"/><path d="M20 24L95 98M100 24L20 98" stroke="#f7cc65" stroke-width="14"/>':'<path d="M8 38L27 8L47 10Q60 53 73 10L93 8L112 38L100 53L109 104Q63 118 11 104L20 53Z" fill="#ff7f29" stroke="#a33b21" stroke-width="4"/><path d="M31 24L42 49M89 24L78 49" stroke="#fff7bd" stroke-width="12"/><path d="M60 38V109" stroke="#ad4521" stroke-width="5"/>'}<path d="M13 72H107" stroke="#253f59" stroke-width="12"/><rect x="46" y="60" width="28" height="23" rx="5" fill="#ffda75" stroke="#65402d" stroke-width="4"/></svg>`
 function boarding(i,air){
+ const demo=i===2&&!air&&typeof SunnyBay!=='undefined'
  const words=air?['搭飛船記得繫好安全帶。','Fasten your seat belt before you fly.']:['搭船記得穿好救生衣。','Put on your life jacket before boarding.']
  naturePanel(pair(destinations[i],english[destinations[i]]),`<div class="safetyDeck ${air?'sceneAir':'sceneSea'}">${air?iconArt('ship'):sprite(2)}</div>
  <h2 id="equipLine">${vest(air)}${pair(...words)}</h2>
- <button id="equip" class="action green">${air?pair('起飛','Take off'):pair('出航','Set sail')} <span aria-hidden="true">➜</span></button>`,'boarding')
+ <div class="miniNav"><button id="equip" class="action green">${air?pair('起飛','Take off'):demo?pair('3D 出航','Set sail · 3D'):pair('出航','Set sail')} <span aria-hidden="true">➜</span></button>${demo?'<button id="classic3" class="pill">'+pair('一般航線','Classic trip')+'</button>':''}</div>`,'boarding')
  speak(...words)
- $('equip').onclick=()=>{if(remaining())depart(i,air)}
+ $('equip').onclick=()=>{if(remaining())depart(i,air,null,demo)}
+ if(demo)$('classic3').onclick=()=>{if(remaining())depart(i,false)}
 }
 function approach(){crossing?.sailTo?.('spot')}
 function mount(){
@@ -148,7 +150,7 @@ c.restore()}
   look(k)
   const f=$('fact')
   if(f)f.insertAdjacentHTML('beforebegin',`<div class="voyHello">${expressionPic(2)}<span>${kids[who]}</span><button id="waveHello" class="pill green">${pair('打招呼','Say hello')}</button></div>`)
-  if($('waveHello'))$('waveHello').onclick=()=>{close();celebrate=2.1;greet('嗨，你好！','Hello there!')}
+  if($('waveHello'))$('waveHello').onclick=()=>{celebrate=2.1;IslandDay.hello()}
  }
  function steer(e){
   const r=sea.getBoundingClientRect()

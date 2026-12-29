@@ -18,7 +18,8 @@ function stash(){keep=true}
 function leave(){
  if(!keep&&player&&remaining()&&modal.querySelector('.storeFront,.homeView')){
    // Closing the counter leaves the visitor at the shop until her next walk.
-   if(screen==='land'&&modal.querySelector('.storeFront'))return
+   if((screen==='land'||screen==='farm3')&&modal.querySelector('.storeFront'))return
+   if(screen==='farm3')return record('isle',{island:5,x:50,y:55})
    if(screen==='land')record('isle',{island,x:feet[0],y:feet[1]})
    else if(screen==='trip'&&trip)record(trip.air?'air':'sea',{island:trip.i})
    else record('pier')
@@ -75,7 +76,6 @@ function arrive(){
  }
  if(p.zone==='shop'&&p.island===island)$('marketBtn').insertAdjacentHTML('beforeend','<span class="face kid'+(1-who)+'"></span>')
  $('petGuide')?.remove()
- $('outfit').insertAdjacentHTML('beforeend',btn('fam-numbers',pair('站號','Stops'),'pill'))
  const tools=$('fieldDock')
  tools.insertAdjacentHTML('afterbegin',btn('fam-tools',icon('book')+pair('探險包','Pack'),'pill'))
  tools.insertAdjacentHTML('beforeend',btn('fam-care',pair('救助小鳥','Help a bird'),'pill'))
@@ -98,15 +98,15 @@ function sign(i){
  const cue=document.createElement('div');cue.className='roadName';cue.innerHTML=pair(stopNumber(i)+' · '+siteName(i),english[siteName(i)])
  $('roadName')?.remove();cue.id='roadName';ui.append(cue);setTimeout(()=>cue.remove(),2200)
 }
-function guide(){
+function guide(market=false){
  if(screen!=='land')return
  clearTimeout(guideID)
  board.querySelectorAll('.pawTrail,.goHere').forEach(b=>{if(b.classList.contains('pawTrail'))b.remove();else b.classList.remove('goHere')})
  const findPet=island===0&&!petSet(),i=findPet?6:nextStop()
- if(i==null)return
- const spot=board.querySelector(findPet?'.petHouse':'[data-act="q'+i+'"]')
+ if(!market&&i==null)return
+ const spot=board.querySelector(market?'.islandShop':findPet?'.petHouse':'[data-act="q'+i+'"]')
  spot?.classList.add('goHere')
- const dest=tracks[island][i],dx=dest[0]-feet[0],dy=dest[1]-feet[1]
+ const dest=market?[parseFloat(spot.style.left),65]:tracks[island][i],dx=dest[0]-feet[0],dy=dest[1]-feet[1]
  const n=Math.floor(Math.hypot(dx,dy)/3.8)
  for(let j=2;j<n-1;j++){
   const mark=document.createElement('span')
@@ -186,9 +186,9 @@ function home(r=room){
  ${room===4?Array.from({length:Math.min(6,(p.garden||0)+(sister().house?.garden||0))},(_,i)=>'<div class="gardenGift" style="left:'+(12+i*14)+'%">'+art(bloom)+'</div>').join(''):''}
  ${room===0?local.map((k,i)=>'<div class="badgeGift" style="left:'+(34+i*5.6)+'%">'+icon('star')+'</div>').join(''):''}</div>
  <div id="housing"></div>
- <footer>${features}${canEdit()?btn('fam-buy',pair('家具店','Furniture'),'pill green')+btn('fam-box',pair('收納箱','Storage'),'pill'):'<b>'+pair('來作客','Visiting')+'</b>'}
+ <footer>${room===who+1?btn('fam-toys',itemArt('bear')+pair('玩具箱','Toys'),'pill'):features}${canEdit()?btn('fam-buy',pair('家具店','Furniture'),'pill green')+btn('fam-box',pair('收納箱','Storage'),'pill'):'<b>'+pair('來作客','Visiting')+'</b>'}
  ${btn('fam-done',pair('去探險','Explore'),'pill gold')}</footer>`
- drawFurniture();drawTray()
+ drawFurniture();drawTray();if(room===who+1)Market.decorate()
 }
 function drawFurniture(){
  const floor=$('roomArt')
@@ -280,25 +280,24 @@ function postcard(type){
 }
 function hello(){
  const parent=modal.firstChild
- const content=`<div class="pairFriends">${expressionPic(2)}<span class="face kid${1-who}" data-mood="2"></span></div><h2>${other()}</h2><p id="hiText">${pair(nick()+'，一起玩嗎？',englishName()+', shall we play?')}</p>
- <div class="miniNav">${btn('fam-wave',pair('揮揮手','Wave'),'pill green')}${btn('fam-sendHi',pair('送花朵卡','Send a card'),'pill')}${btn('fam-picnic',pair('分點心','Share'),'pill gold')}${btn('fam-finish',pair('再見','Bye'),'pill')}</div>`
+ const content=`<div id="hiText"></div>
+ <div class="miniNav">${btn('fam-wave',handDrawing()+pair('揮揮手','Wave'),'pill green')}${btn('fam-sendHi',icon('star')+pair('送花朵卡','Send a card'),'pill')}${btn('fam-picnic',goodsArt(3)+pair('分點心','Share'),'pill gold')}${btn('fam-finish',pair('再見','Bye'),'pill')}</div>`
  if(parent){parent.insertAdjacentHTML('beforeend','<div class="talking">'+content+'</div>')}
  else{panel(content);modal.firstChild.classList.add('talking')}
- speak(nick()+'，一起玩嗎？',englishName()+', shall we play?')
+ dialogue($('hiText'),['你好！','Hello!'],1-who,2)
 }
-function bye(){const talk=modal.querySelector('.talking');if(talk===modal.firstChild)close();else talk?.remove()}
+function bye(){stopVoice();const talk=modal.querySelector('.talking');if(talk===modal.firstChild)close();else talk?.remove()}
 function action(a){
  if(a==='home'){tab='';page=0;home(0);return}
  if(a==='count'&&testMode){player.round.used=limit()-300000;player.round.started=true;refreshClock();return}
  if(a==='hello'){hello();return}
  if(a==='sendHi'||a==='wave'){
   if(a==='sendHi')postcard(11)
-  const line=a==='wave'?['嗨！見到你真開心。','Hi! Good to see you.']:['謝謝你的花！','Thank you for the flower!']
-  $('hiText').innerHTML=pair(...line);speak(...line);modal.querySelector('.pairFriends').classList.add('helloWave');return
+   dialogue($('hiText'),a==='wave'?['一起玩嗎？','Shall we play?']:['謝謝你的花！','Thank you for the flower!'],a==='wave'?who:1-who,2);return
  }
  if(a==='finish'){bye();return}
  if(a==='picnic'){Quests.picnic();return}
- if(a==='numbers'){board.classList.toggle('allPins');ui.querySelector('[data-act="fam-numbers"]').classList.toggle('green');return}
+ if(a==='toys'&&room===who+1){Market.toys();return}
  if(a==='tools'){$('fieldDock').classList.toggle('opened');return}
  if(a==='care'){Quests.rescue();return}
  if(a==='stories'){Quests.missionList();return}

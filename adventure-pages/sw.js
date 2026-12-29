@@ -1,6 +1,6 @@
 const prefix='island-'+self.registration.scope+'-'
-const cacheName=prefix+'957491ea9a1e'
-const files=["blossom.webp","discover.css","discover.js","faces.webp","family.css","family.js","farm-animals.webp","farm-island.webp","farm-map.webp","farm-play.webp","fieldbook.webp","game.css","game.js","gear.webp","home-play.webp","horizon.webp","icon.png","index.html","island.css","island.js","lagoon.webp","life-objects.webp","manifest.webmanifest","market.webp","ocean.webp","pets.webp","ports.webp","prairie.webp","puzzle-scenes.webp","quests.js","royal.webp","sea-atlas.webp","sisters.webp","sky-atlas.webp","sprites.webp","stride.webp","voyage.js","wildlife.webp","woodland.webp"]
+const cacheName=prefix+'3e7ef0324319'
+const files=["bay3.css","bay3.js","blossom.webp","day.css","day.js","discover.css","discover.js","faces.webp","family.css","family.js","farm-animals.webp","farm-island.webp","farm-map.webp","farm-play.webp","farm3.css","feeling0.webp","feeling1.webp","feelings.js","fieldbook.webp","game.css","game.js","gear.webp","home-play.webp","horizon.webp","icon.png","index.html","island.css","island.js","lagoon.webp","life-objects.webp","manifest.webmanifest","market.js","market.webp","meadow.glb","ocean.webp","orchard.js","pets.webp","ports.webp","prairie.webp","puzzle-scenes.webp","quests.js","royal.webp","sea-atlas.webp","sisters.webp","sky-atlas.webp","sprites.webp","stride.webp","sunboat.glb","voyage.js","wildlife.webp","woodland.webp"]
 const allowed=new Set(files.map(f=>new URL(f,self.registration.scope).href))
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(cacheName)
